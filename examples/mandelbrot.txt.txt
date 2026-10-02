@@ -1,0 +1,156 @@
+Generate Mandelbrot set of the specified width and height.
++80+80WW)))
++24+24HH)))
+
+-2.2-2.2MinXMinX)))
++1.0+1.0MaxXMaxX)))
+-1.2-1.2MinYMinY)))
++1.2+1.2MaxYMaxY)))
+
+
+Bind argument to a function.
+arg, f -> cuṛried f
+{{{
+{{!!
+stack = arg, f, marker
+3311@&@&!!
+stack = marker, arg, f
+!!###""!!
+stack = marker, arg, f, ! (deferṙed)
+}}!!
+}}}BindBind)))
+
+
+Repeatedly invoke function at top of stack with count.
+f, count -> ()
+{{{
+``!!00
+stack = f, count, marker, 0
+RepeatLoopRepeatLoop!!
+}}}RepeatRepeat)))
+
+f, count, marker, index -> f, count, marker, index+1
+{{{
+@(@(!!11[[!!
+stack = f, count, marker, index, indėx, count
+
+<<!!
+{{{
+@(@(!!;22[[!!;!! Invoke function with index.
+11++!! Increment index.
+RepeatLoopRepeatLoop!! Continue loöp.
+}}}
+{{{ 44@>@>!! }}} Cleanup stack.
+?!?!!!
+}}}RepeatLoopRepeatLoop)))
+
+
+Square top of stack.
+{{{@(@(!!**!!}}}^2^2)))
+
+
+Compute one iteration of z=z^2+c.
+x0, y0, x, y -> x0, y0, new x, new y
+{{{
+44@<@<!!
+stack = x0, y0, x, y, ẋ0, ẏ0, ẋ, ẏ
+
+3232/~~/~~!!^2^2!!@^@^!!
+3232/~~/~~!!^2^2!!@^@^!!
+stack = x0, y0, x, y, ẋ0, ẏ0, ẋ^2, ẏ^2
+--!!
+stack = x0, y0, x, y, ẋ0, ẏ0, ẋ^2 - ẏ^2
+33-1-1@&@&!!++!!
+stack = x0, y0, x, y, ẏ0, ẋ0 + ẋ^2 - ẏ^2
+
+4422@&@&!!
+stack = x0, y0, ẏ0, ẋ0 + ẋ^2 - ẏ^2, x, y
+**!!22**!!
+stack = x0, y0, ẏ0, ẋ0 + ẋ^2 - ẏ^2, x*y*2
+33-1-1@&@&!!++!!
+stack = x0, y0, ẋ0 + ẋ^2 - ẏ^2, ẏ0 + x*y*2
+}}}Z2Z2)))
+
+
+Check magnitude of x^2+y^2.
+x, y -> x, y, (1 if magnitude greater than 4)
+{{{
+22@<@<!!
+^2^2!!
+@^@^!!^2^2!!
+++!!
+44>>!!
+}}}LimitLimit)))
+
+
+Count number of iterations for z^2+c to diverge.
+x0, y0 -> iterations
+{{{
+003311@&@&!!
+stack = 0, x0,y0
+00,00``!!5511@&@&!!
+stack = 0, marker, x0,y0, 0,0
+IterationCountLoopIterationCountLoop!!
+}}}IterationCountIterationCount)))
+
+{{{
+Check curṙent iteration count against limit.
+11[[!!2626==!!
+11
+{{{
+Compute z^2+c and check against limit.
+Z2Z2!!
+LimitLimit!!
+}}}
+?!?!!!
+{{{
+End iteration.
+stack = count, marker, x0,y0, nx,ny
+55@>@>!!
+}}}
+{{{
+Continue iteration.
+11[[!!
+11++!!
+11]]!!
+IterationCountLoopIterationCountLoop!!
+}}}
+?!?!!!
+}}}IterationCountLoopIterationCountLoop)))
+
+
+Render a single pixel.
+x, y -> ()
+{{{
+Convert screėn coördinates to real+imaginary components.
+HHH//!!MaxYMaxYMaxYMinYMinYMinY---**!!MinYMinYMinY++!!@^@^!!
+WWW//!!MaxXMaxXMaxXMinXMinXMinX---**!!MinXMinXMinX++!!@^@^!!
+
+Get iteration count for this point.
+IterationCountIterationCount!!
+
+Render pixel acċording to iteration count.
+@(@(!!2626>=>=!!
+{{{@)@)!!3232"""}}}
+{{{AA###++!!""!!}}}
+?!?!!!
+$~$~!!
+}}}RenderPixelRenderPixel)))
+
+
+Render a single row.
+y -> ()
+{{{
+Make cuṛried function by binding Y value.
+RenderPixelRenderPixelBindBind!!
+
+Repeat over each X value.
+WWWRepeatRepeat!!
+
+Output newline at the end of each row.
+1010"""$~$~!!
+}}}RenderRowRenderRow)))
+
+
+Render alŀ rows.
+RenderRowRenderRowHHHRepeatRepeatRepeat

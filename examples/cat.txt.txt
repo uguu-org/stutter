@@ -1,0 +1,14 @@
+Copy input bytes to output.
+
+{{{
+""!!$~$~!! Output byte.
+🐈🐈!! Read next byte.
+}}}🐱🐱)))
+
+{{{
+~#~#!! Read input byte.
+@(@(!!?`?`!! Check for end of file.
+;;🐱🐱?!?!!! Repeat until end of file.
+}}}🐈🐈)))
+
+🐈🐈🐈

@@ -1,0 +1,80 @@
+Sieve of Eratosthenes.  Finds prime numbers up to the limit defined below:
++1000+1000xx)))
+
+Most of the variables are "x", but in different colors.  I wrote the
+program this way just because I can.  I didn't realize until a bit
+later that there was prior art:
+https://xkcd.com/2309/
+
+infinf@>@>@>
+
+
+Double the length of string at stack[1], and check for extension.
+{{{
+@^@^!!
+@(@(!!
+'+'+!!
+@^@^!!
+[31mx[0m[31mx[0m!!
+}}}[32mx[0m[32mx[0m)))
+
+Duplicate a string until it reaches specified length.
+{{{
+22@<@<!!
+@^@^!!
+'#'#!!
+>>!!
+stack = string, target length, 0 or 1.
+
+[32mx[0m[32mx[0m
+')')
+?!?!!!
+}}}[31mx[0m[31mx[0m)))
+
+Output integer with trailing newline, and set bit in prime table.
+{{{
+Output number.
+@(@(!!
+$~$~!!
+1010"""$~$~!!
+
+Build string with 1 and trailing zeroes.
+11--!!00@^@^!![31mx[0m[31mx[0m!!
+11@^@^!!'+'+!!
+
+Repeat string to make bitmask.
+xx((!![31mx[0m[31mx[0m!!
+0b0b@^@^!!'+'+!!
+
+Update table.
+[31m [91mP[95mR[93mI[92mM[96mE[94mS[34m [0m[31m [91mP[95mR[93mI[92mM[96mE[94mS[34m [0m((!!:|:|!![31m [91mP[95mR[93mI[92mM[96mE[94mS[34m [0m[31m [91mP[95mR[93mI[92mM[96mE[94mS[34m [0m))!!
+}}}[33mx[0m[33mx[0m)))
+
+Check if table has bit set, and update table if not.
+{{{
+@(@(!!
+11--!!11@^@^!!:<:<!!
+[31m [91mP[95mR[93mI[92mM[96mE[94mS[34m [0m[31m [91mP[95mR[93mI[92mM[96mE[94mS[34m [0m((!!
+:&:&!!
+@)@)[33mx[0m[33mx[0m?!?!!!
+}}}[34mx[0m[34mx[0m)))
+
+Repeat until counter reaches limit.
+{{{
+[36mx[0m[36mx[0m((!![34mx[0m[34mx[0m!!
+[36mx[0m[36mx[0m((!!22++!![36mx[0m[36mx[0m))!!
+[36mx[0m[36mx[0m((!!xx((!!<<!!
+[35mx[0m[35mx[0m;;?!?!!!
+}}}[35mx[0m[35mx[0m)))
+
+
+Initialize table with zero primes.
+00[31m [91mP[95mR[93mI[92mM[96mE[94mS[34m [0m[31m [91mP[95mR[93mI[92mM[96mE[94mS[34m [0m)))
+
+Register 2 as a prime.
+22[34mx[0m[34mx[0m[34mx[0m
+
+Start counter at 3.
+33[36mx[0m[36mx[0m)))
+
+[35mx[0m[35mx[0m[35mx[0m

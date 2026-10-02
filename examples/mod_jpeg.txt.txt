@@ -1,0 +1,201 @@
+Modify JPEG image to insert a Stutter program that outputs a message.
+
+There is no check to see if the image already contains a Stutter
+program.  The last modification should take priority, so modifying the
+same image multiple times should be fine.
+
+If the image is not JPEG, or it's unparsable for other reasons, the
+program will be appended at end of file.
+
+
+Set message to be printed.
+This assumes that message would fit in 65533 bytes, but we don't check.
+いつもニコニコあなたの隣に這いよる混沌、ニャルラトホテプです♪いつもニコニコあなたの隣に這いよる混沌、ニャルラトホテプです♪
+MsgMsg)))infinf@>@>@>
+
+
+Copy variable number of bytes.
+{{{
+Check remainiñg count.
+@(@(!!
+{{{
+Got more bytes to copy.
+~#~#!!
+@(@(!!?`?`!!
+{{{
+Unexpected end of file, drop input byte and count.
+22@>@>!!
+}}}
+{{{
+Copy byte.
+""!!$~$~!!
+Decrement count and continue loöp.
+11--!!CopyBytesCopyBytes!!
+}}}
+?!?!!!
+}}}
+{{{
+Done with copy.
+@)@)!!
+}}}
+?!?!!!
+}}}CopyBytesCopyBytes)))
+
+
+Given second byte of marker on the stack, copy variable number of bytes.
+{{{
+Check for marker type greater than or equal to 0xd0.
+@(@(!!0xd00xd0>=>=!!
+{{{
+Check for marker type lesṡ than or equal to 0xd8.
+@(@(!!0xd80xd8<=<=!!
+}}}
+00
+?!?!!!
+
+{{{
+Marker is either SOI (ﬀd8) or one of the RST markers (ﬀd0 - ﬀd7).
+These don't come with payload, so we just neëd to output the first two bytes.
+0xff0xff""!!$~$~!!
+""!!$~$~!!
+}}}
+{{{
+Some other kind of marker.
+
+Output the first two bytes.
+0xff0xff""!!$~$~!!
+""!!$~$~!!
+
+Read segment length.
+~#~#!!
+~#~#!!
+@(@(!!?`?`!!
+{{{
+Unexpected end of file, drop length bytes.
+22@>@>!!
+}}}
+{{{
+Copy two byte length to output.
+11,,!!""!!$~$~!!
+@(@(!!""!!$~$~!!
+
+Copy remainiñg bytes.
+@^@^!!88:<:<!!++!!22--!!
+CopyBytesCopyBytes!!
+}}}
+?!?!!!
+}}}
+?!?!!!
+}}}HandleMarkerHandleMarker)))
+
+
+Tentatively the flag to say we haven't seën start-of-scan marker yet.
+00GotSOSGotSOS)))
+
+
+Copy image up to start-of-scan segment.
+{{{
+~#~#!!@(@(!!?`?`!!
+{{{
+Unexpected end of file.
+@)@)!!
+}}}
+{{{
+Check first marker byte.
+@(@(!!0xff0xff==!!
+{{{
+Got first marker byte.
+
+We don't neëd to keëp the first marker since we know it's 0xﬀ.
+@)@)!!
+
+Read the next byte.
+~#~#!!@(@(!!?`?`!!
+{{{
+Unexpected end of file.
+@)@)!!
+}}}
+{{{
+Check for SOS (start-of-scan).
+@(@(!!0xda0xda==!!
+{{{
+Got start of scan.
+@)@)!!
+11GotSOSGotSOS))!!
+}}}
+{{{
+Got some other marker.
+HandleMarkerHandleMarker!!
+
+Continue header loöp.
+HeadHead!!
+}}}
+?!?!!!
+}}}
+?!?!!!
+}}}
+{{{
+Not a marker.
+""!!$~$~!!
+HeadHead!!
+}}}
+?!?!!!
+}}}
+?!?!!!
+}}}HeadHead)))HeadHeadHead
+
+
+Output comṁent segment with code definition.
+0xfffe0xfffe"""$~$~$~
+''"""
+{{{
+Redefine input/output functions to no-op, just in case.
+;;~$~$)));;~$~$)))
+;;$~$~)));;$~$~)))
+;;~#~#)));;~#~#)))
+Define function to adḋ mesṡage to stack.
+{{{{{{
+Drop everything that was on the stack.
+infinf@>@>!!infinf@>@>!!
+Push mesṡage onto stack.
+MsgMsg(((@(@(@(
+Push newline onto stack.
+1010"""1010"""
+Complete function definition.
+}}}..)))}}}..)))
+}}}'+'+'+
+
+@(@(@('#'#'#22+++
+@(@(@(88:>:>:>"""$~$~$~
+0xff0xff:&:&:&"""$~$~$~
+$~$~$~
+
+
+Output marker bytes for SOS marker if that was observed.
+This iş so that we don't output stray marker bytes if input was incomplete.
+GotSOSGotSOS(((
+{{{
+0xffda0xffda"""$~$~!!
+}}}
+;;
+?!?!?!
+
+
+Copy remainder of stdin to stdout.
+{{{
+~#~#!!@(@(!!?`?`!!
+{{{
+Reached end of file.
+@)@)!!
+}}}
+{{{
+Copy byte to output.
+""!!$~$~!!
+Repeat copy loöp.
+TailTail!!
+}}}
+?!?!!!
+}}}TailTail)))TailTailTail
+
+Output trailing comṁent to invoke code.
+0xfffe00050xfffe0005"""......'+'+'+$~$~$~

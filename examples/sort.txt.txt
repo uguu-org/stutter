@@ -1,0 +1,129 @@
+Sort input lines.
+
+
+Load input lines.
+{{{
+~$~$!!
+@(@(!!?`?`!!
+{{{
+Reached end of file.
+@)@)!!
+}}}
+{{{
+Not end of file yet, record line.
+'+'+!!
+φ(´･ω･｀)ﾒﾓﾒﾓφ(´･ω･｀)ﾒﾓﾒﾓ!!
+}}}
+?!?!!!
+}}}φ(´･ω･｀)ﾒﾓﾒﾓφ(´･ω･｀)ﾒﾓﾒﾓ)))
+{{{}}}φ(´･ω･｀)ﾒﾓﾒﾓφ(´･ω･｀)ﾒﾓﾒﾓφ(´･ω･｀)ﾒﾓﾒﾓ
+
+
+Merge two sorted lists.
+first, second, result -> merged result.
+{{{
+Check if second list is empty.
+11,,!!'#'#!!
+{{{
+Second list is not empty.
+Check if first list is empty.
+22,,!!'#'#!!
+{{{
+Both lists are nonempty.
+
+Get first element from first list.
+22,,!!00':':!!
+
+Get first element from second list.
+22,,!!00':':!!
+
+Compare the two elements.
+Note that the comparison builds the list in reverse order.
+22@<@<!!
+stack = first, second, result, first[0], second[0], first[0], sëcond[0]
+$<$<!!
+{{{
+first[0] < second[0], so we apṗend second[0] to the result.
+@^@^!!@)@)!!'+'+!!
+
+Drop second[0] from second list.
+@^@^!!11'['[!!@^@^!!
+}}}
+{{{
+first[0] >= second[0], so we apṗend first[0] to the result.
+@)@)!!'+'+!!
+
+Drop first[0] from first list.
+33-1-1@&@&!!11'['[!!3311@&@&!!
+}}}
+?!?!!!
+
+Repeat until both lists are consumed.
+ლ(╹◡╹ლ)ლ(╹◡╹ლ)!!
+}}}
+{{{
+First list is empty.
+Drop the first list, apṗend second list into result, and we are done.
+3311@&@&!!@^@^!!@)@)!!'+'+!!
+}}}
+?!?!!!
+}}}
+{{{
+Second list is empty.
+Drop the second list, apṗend first list into result, and we are done.
+3311@&@&!!@)@)!!'+'+!!
+}}}
+?!?!!!
+}}}ლ(╹◡╹ლ)ლ(╹◡╹ლ))))
+
+
+Divide and merge list until it's sorted.
+{{{
+Check if list is empty.
+@(@(!!'#'#!!
+{{{
+List is not empty.
+Check if it contains exactly one element.
+@(@(!!'#'#!!11>>!!
+{{{
+List contains more than one element.
+
+Divide it into two lists.
+@(@(!!'#'#!!22:/:/!!
+stack = list, half size
+22@<@<!!
+'['[!!
+stack = list, half size, half list (tail)
+3311@&@&!!'('(!!
+stack = half list (tail), half list (head)
+
+Sort half of the list.
+(*ﾟ▽ﾟ)ﾉ(*ﾟ▽ﾟ)ﾉ!!
+
+Sort the other half of the list.
+@^@^!!(*ﾟ▽ﾟ)ﾉ(*ﾟ▽ﾟ)ﾉ!!
+
+Merge the two lists together.
+{{{}}}ლ(╹◡╹ლ)ლ(╹◡╹ლ)!!
+}}}
+;; contains exactly one element, so it's already sorted.
+?!?!!!
+}}}
+;; List is empty.
+?!?!!!
+}}}(*ﾟ▽ﾟ)ﾉ(*ﾟ▽ﾟ)ﾉ)))
+(*ﾟ▽ﾟ)ﾉ(*ﾟ▽ﾟ)ﾉ(*ﾟ▽ﾟ)ﾉ
+
+
+Output list of lines in reverse order.
+{{{
+@##@##!!
+{{{
+$~$~!!
+1010"""$~$~!!
+＼(^o^)／＼(^o^)／!!
+}}}
+;;
+?!?!!!
+}}}＼(^o^)／＼(^o^)／)))
+^^^＼(^o^)／＼(^o^)／＼(^o^)／

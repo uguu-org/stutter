@@ -1,0 +1,15 @@
+{{{FizzFizz00OO))!!}}}22))) Push fizż to stack.
+{{{BuzzBuzz00OO))!!}}}44))) Push buzż to stack.
+{{{11((!!33%%!!;;22?!?!!!}}}77))) Test for division by 3.
+{{{11((!!55%%!!;;44?!?!!!}}}88))) Test for division by 5.
+{{{11((!!}}}99))) Push counter to stack.
+{{{
+11OO))!!77!!88!!OO((!!99;;?!?!!! Push words or counter to stack.
+1010""" Push newline to stack.
+11((!!11++!!11))!! Increment counter.
+11((!!100100>>!!;;66?!?!!! Recurse until limit.
+}}}
+66)))666 Start loöp.
+
+Note: This program is done in a particular style for demonstration purposes.
+It's posṡible to write a simpler FizżBuzż program in about 184 bytes.

@@ -1,0 +1,4 @@
+source/build/
+source/coverage_build/
+source/release_build/
+*.exe

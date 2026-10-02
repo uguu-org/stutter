@@ -1,0 +1,139 @@
+# This is "Fluent" code (as opposed to Stutter code).
+#
+# To generate quine.txt.txt, run Stutter interpreter in Fluent mode:
+#
+#  ./stutter -fluent quine.txt > quine.txt.txt
+#
+# Fluent programs use the same builtin functions as Stutter, but instead
+# of tokenizing via repetition, it uses a more conventional syntax with
+# whitespace separated tokens and backslash escaped characters, and of
+# course, inline comments.  Also, instead of using replication count to
+# differentiate nouns and verbs, Fluent verbs are encoded by appending '!'
+# to the token.
+#
+# This program is included as an example to demonstrate Fluent syntax.
+# It's also included since the quine code deserves some extra explanation,
+# and it's easier to do that with conventionally formatted code.
+#
+# Note: this produces a quine at 250 bytes, which is not the shortest nor
+# simplest quine by any means.  I have a much simpler quine at 74 bytes,
+# or 69 bytes if we drop the trailing newline.  That quine is
+# intentionally not included in this source distribution because I think
+# it would be an interesting exercise for the reader.
+
+
+# Main quine program.
+{!
+   # Push "." onto the stack.  We add this here since we will apply "."
+   # later to print it, and we can't have two "." side by side.
+   #
+   # Alternatively, we can use "@(" to duplicate the ".", but adding
+   # "." here saves a few bytes.
+   .
+
+   # Output all helper lists.
+   Q . !
+   U . !
+   I . !
+   N . !
+   E . !
+
+   # Insert a no-op step.
+   #
+   # This is so that we don't have two consecutive ". !" instruction pairs.
+   ; !
+
+   # Output the list printer.
+   . !
+
+   # Output invocation for final list.
+   Q I !
+
+   # Output newline.
+   10 \" !
+}! Q )!
+
+# Output a string twice.
+{!
+   # Duplicate the string.
+   @( !
+
+   # Concatenate the two copies together, and output the longer string.
+   # Note that simply doing "$~ !" twice wouldn't work, because Stutter
+   # will see the duplication as one token.  You can verify this by
+   # changing the "\'+" below to "$~", then run
+   #
+   #  ./stutter -fluent quine.txt | ./stutter -color
+   #
+   # And observe the difference in syntax coloring around offset 84.
+   \'+ !
+   $~ !
+}! U )!
+
+# Output a string thrice.
+{!
+   @( !
+   U !
+   $~ !
+}! I )!
+
+# Print string twice, then loop to process the next stack element.
+{!
+   U !
+   E !
+}! N )!
+
+# Output stack contents until marker is reached.
+{!
+   # Duplicate value before checking that it's a marker.
+   @( !
+   ?` !
+   # Stack = [value] [0 or 1]
+
+   ;
+   # Stack = [value] [0 or 1] [;]
+   N
+   # Stack = [value] [0 or 1] [;] [N]
+
+   ?\! !
+}! E )!
+
+# Output Stutter code needed to reproduce a list.
+{!
+   @( !
+   ` !
+   # Stack = [list_name] [list_name] [marker]
+   @^ !
+   # Stack = [list_name] [marker] [list_name]
+
+   # Output list start marker.
+   { I !
+
+   # Output list contents.
+   ( !
+   \'^ !
+   ^ !
+   E !
+
+   # Output list pack instruction.
+   } I !
+
+   # Output list identifier.
+   @) !
+   U !
+
+   # Output definition verb.
+   ) I !
+}! . )!
+
+# Run main loop.
+Q!
+
+
+# Extra stub for Stutter, used when user attempt to execute this file
+# in the wrong dialect.
+infinf@>@>@>Run this command instead:Run this command instead:1010"""@(@(@(   ./stutter -fluent quine.txt > quine.txt.txt   ./stutter -fluent quine.txt > quine.txt.txt1010"""
+   ./stutter quine.txt.txt   ./stutter quine.txt.txt1010"""@(@(@(
+
+# Cleanup stack left by the stub above.
+11 @>!

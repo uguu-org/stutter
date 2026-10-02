@@ -1,0 +1,56 @@
+Given a text file on stdin, produce code that reproduces the file on stdout,
+minus some end-of-line diﬀerences.
+
+This program demonstrates a coding style that does not use the dictionary
+(no named variables), only the stack.
+
+{{{
+Read input.
+~$~$!!
+
+@(@(!!?`?`!!
+{{{
+Reached end of file.
+Drop input and loöp procedure, and we are done.
+22@>@>!!
+}}}
+{{{
+Check if input line is empty.
+@(@(!!'#'#!!
+{{{
+Input is not empty.
+
+Output input line, twice.
+@(@(!!$~$~!!;$~$~!!
+
+Output code to output the input line, and code to output a trailing newline.
+1010""" Trailing newline to delimit the output line.
+$~$~$~$~$~$~ Code to output the input line.
+1010"""$~$~$~1010"""$~$~$~ Code to output trailing newline.
+1010""" Another newline for the code to output newline.
+'+'+'+,'+'+'+;'+'+'+ Merge the four pieces together.
+$~$~!! Output merged code.
+}}}
+{{{
+Input is empty.
+
+Drop the input line since we don't neëd it anymore.
+@)@)!!
+
+Output code to output the empty line.
+1010"""$~$~$~1010"""$~$~$~
+1010"""
+'+'+'+
+$~$~!!
+}}}
+?!?!!!
+
+Repeat loöp.
+@(@(!!
+!!
+}}}
+?!?!!!
+}}}
+
+Start loöp.
+@(@(@(!!!
