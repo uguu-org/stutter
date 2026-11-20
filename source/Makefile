@@ -96,10 +96,20 @@ test: \
 	$(BUILD_DIR)/rolling_sum_test.test_passed \
 	$(BUILD_DIR)/runner_test.test_passed \
 	$(BUILD_DIR)/value_test.test_passed \
-	$(BUILD_DIR)/main_test.test_passed
+	$(BUILD_DIR)/main_test.test_passed \
+	$(BUILD_DIR)/end_to_end_test.test_passed
 
-$(BUILD_DIR)/compile_all.test_passed: test_compile_all.sh $(SRCS) $(wildcard *.h) | make_build_dir
-	bash $< $(SRCS) && touch $@
+# Running the test to test various compiler combinations depends on
+# input source files, but generating the test makefile to run this
+# test does not, since generation depends on the list of files but not
+# their contents.  This is why this rule here depends on $(SRCS) but
+# the next rule depends on Makefile.  Doing it this way saves a few
+# seconds in generating the test makefile.
+$(BUILD_DIR)/compile_all.test_passed: $(BUILD_DIR)/test_compile_all.makefile $(SRCS) $(wildcard *.h)
+	$(MAKE) -f $< && touch $@
+
+$(BUILD_DIR)/test_compile_all.makefile: generate_test_compile_makefile.sh Makefile | make_build_dir
+	bash $< $(BUILD_DIR) $(SRCS) : $(wildcard *.h) > $@
 
 $(BUILD_DIR)/approx_test.exe: $(BUILD_DIR)/approx_test.o $(BUILD_DIR)/approx.o
 	$(LD) $(LFLAGS) $^ $(GNUMP_LIBS) -o $@
@@ -133,6 +143,9 @@ $(BUILD_DIR)/value_test.exe: $(BUILD_DIR)/value_test.o $(BUILD_DIR)/approx.o $(B
 
 $(BUILD_DIR)/main_test.test_passed: $(BUILD_DIR)/$(TARGET)
 	( ./$< --version | grep -qF Stutter ) && touch $@
+
+$(BUILD_DIR)/end_to_end_test.test_passed: end_to_end_test.txt.txt $(BUILD_DIR)/$(TARGET)
+	( $(BUILD_DIR)/$(TARGET) $< | diff /dev/null - ) && touch $@
 
 debug_dependencies: $(BUILD_DIR)/dependencies.png
 	magick $< six:-

@@ -67,8 +67,7 @@ struct Env
    // Syntactic sugar.
    Builtin LookupBuiltin(std::string_view key) const
    {
-      std::unordered_map<std::string_view, Builtin>::const_iterator f =
-         builtins.find(key);
+      const BuiltinMap::const_iterator f = builtins.find(key);
       return f != builtins.end() ? f->second : Builtin::BuiltinCount;
    }
 };

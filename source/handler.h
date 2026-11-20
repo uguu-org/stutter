@@ -17,7 +17,8 @@
 namespace stutter {
 
 // Call flush function after two consecutive newlines.
-class FlushAfterEveryParagraph {
+class FlushAfterEveryParagraph
+{
 public:
    FlushAfterEveryParagraph(std::function<void()> flush) : flush_(flush) {}
 
@@ -46,7 +47,8 @@ private:
 };
 
 // Call flush function after every newline.
-class FlushAfterEveryLine {
+class FlushAfterEveryLine
+{
 public:
    FlushAfterEveryLine(std::function<void()> flush) : flush_(flush) {}
    ~FlushAfterEveryLine() { flush_(); }

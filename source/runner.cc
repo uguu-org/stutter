@@ -95,7 +95,7 @@ private:
 // Show version string.
 static void ShowVersion(std::ostream &output)
 {
-   output << "Stutter 1.0\n";
+   output << "Stutter 1.01\n";
 }
 
 // Show command line help.
@@ -496,7 +496,7 @@ ProgramOptions *ProgramOptions::Init(int argc, char **argv, std::ostream &error)
       if( parsed_numeric_flag )
          continue;
 
-      error << "Unrecognized flag " << a << "\n";
+      error << "Unrecognized flag " << a << '\n';
       return nullptr;
    }
 

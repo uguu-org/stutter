@@ -25,7 +25,7 @@ static std::pair<std::string, std::string> StutterEmptyStringExpr()
 {
    // The first token can be anything that does not convert to a
    // number, and is different from the NumberToBigEndianBytes
-   // function.  Single quotes is chosen here for aesthetics.
+   // function.  Single quote is chosen here for aesthetics.
    const std::string_view op =
       LookupBuiltinName(Builtin::NumberToBigEndianBytes);
    assert(op != "'");
@@ -177,9 +177,10 @@ std::string FluentEncode(const Parser::Token &t)
 
 // Initialize builtins.
 FuseVerbs::FuseVerbs(Parser *parser)
-   : parser_(parser), buffer_{Parser::TokenType::End, "", 0, 0}
+   : parser_(parser),
+     apply_(LookupBuiltinName(Builtin::Apply)),
+     buffer_{Parser::TokenType::End, "", 0, 0}
 {
-   InitBuiltins(&builtins_);
 }
 
 // Return next token.
@@ -206,7 +207,7 @@ Parser::Token FuseVerbs::Next()
          switch( buffer_.type )
          {
             case TokenType::Noun:
-               if( IsApply(t.token) )
+               if( t.token == apply_ )
                {
                   // Return buffered noun as a verb, and clear buffer.
                   t.token.swap(buffer_.token);
@@ -236,13 +237,6 @@ Parser::Token FuseVerbs::Next()
          return t;
    }
    UNREACHABLE();
-}
-
-// Check is a token is an apply verb.
-bool FuseVerbs::IsApply(const std::string &t) const
-{
-   const BuiltinMap::const_iterator f = builtins_.find(t);
-   return f != builtins_.end() && f->second == Builtin::Apply;
 }
 
 //////////////////////////////////////////////////////////////////////

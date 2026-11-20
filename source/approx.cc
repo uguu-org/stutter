@@ -343,7 +343,8 @@ bool FitsInFiniteBits(const mpq_class &q, int bits)
    return Fits(q.get_num_mpz_t(), bits) && Fits(q.get_den_mpz_t(), bits);
 }
 
-// Approximate a rational number such that neither the numerator
+// Approximate a rational number such that neither the numerator nor
+// denominator exceeds the specified number of bits.
 mpq_class *Approximate(const mpq_class &q, int bits)
 {
    if( kEnableTrace )

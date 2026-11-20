@@ -18,8 +18,7 @@ static void ApplyList(Env *env, RefValue operand)
    // Traverse list elements from back to front as we push them on to
    // the instruction stack, so when instructions are popped off the
    // stack, the order will match what's in the original list.
-   for(RefValueList::reverse_iterator i =
-          operand->mutable_list()->rbegin();
+   for(RefValueList::reverse_iterator i = operand->mutable_list()->rbegin();
        i != operand->mutable_list()->rend(); ++i)
    {
       if( (*i)->type() != Value::Type::Scalar )
@@ -45,8 +44,7 @@ static void ApplyList(Env *env, RefValue operand)
       if( std::holds_alternative<ValueDictionary::LookupLoop>(v) )
       {
          // Add infinite loops as nouns.
-         env->instructions.push_back(std::make_pair(
-            *i, InstructionType::Noun));
+         env->instructions.push_back(std::make_pair(*i, InstructionType::Noun));
          continue;
       }
       if( RefValue a = std::get<RefValue>(v);

@@ -29,6 +29,18 @@ namespace {
 static constexpr int kMaxExponent = 41024320;
 static constexpr int kMaxShiftAmount = 136279841;
 
+// Macros for comparing mpq_class or mpz_class against zero.
+//
+// These are serve wrappers around calls to sgn(), mostly to make it easier
+// to measure the performance difference between "x > 0" versus "sgn(x) > 0".
+// Turns out, the latter gives us about 0.5% speedup on Mandelbrot set.
+#define IS_POSITIVE(x)           (sgn(x) > 0)
+#define IS_POSITIVE_OR_ZERO(x)   (sgn(x) >= 0)
+#define IS_NEGATIVE(x)           (sgn(x) < 0)
+#define IS_NEGATIVE_OR_ZERO(x)   (sgn(x) <= 0)
+#define IS_ZERO(x)               (sgn(x) == 0)
+#define IS_NONZERO(x)            (sgn(x) != 0)
+
 // Return type for AssembleDecimalFraction.
 using RationalOrSpecial = std::variant<mpq_class*, Number::Type>;
 
@@ -184,7 +196,7 @@ static RationalOrSpecial AssembleDecimalFraction(
       // Similarly, return zero if an exponent is sufficiently small.
       if( !(e->fits_sint_p()) )
       {
-         if( sgn(*e) < 0 )
+         if( IS_NEGATIVE(*e) )
             return new mpq_class(0);
          return integer_part.front() == '-' ? Number::Type::NegativeInfinity
                                             : Number::Type::PositiveInfinity;
@@ -414,16 +426,16 @@ static Number *ShiftLeft(const Number &a, const Number &b, int direction)
             case Number::Type::PositiveInfinity:
                if( direction < 0 )
                   return Number::Zero();
-               return new Number(sgn(a.value()) > 0
-                  ? Number::Type::PositiveInfinity
-                  : Number::Type::NegativeInfinity);
+               return new Number(
+                  IS_POSITIVE(a.value()) ? Number::Type::PositiveInfinity
+                                         : Number::Type::NegativeInfinity);
 
             case Number::Type::NegativeInfinity:
                if( direction > 0 )
                   return Number::Zero();
-               return new Number(sgn(a.value()) > 0
-                  ? Number::Type::PositiveInfinity
-                  : Number::Type::NegativeInfinity);
+               return new Number(
+                  IS_POSITIVE(a.value()) ? Number::Type::PositiveInfinity
+                                         : Number::Type::NegativeInfinity);
 
             case Number::Type::NotANumber:
                return Number::NotANumber();
@@ -534,7 +546,7 @@ Number::Number(std::string_view text) : type_(Type::Plain)
    }
 
    // Handle division by zero.
-   if( sgn(*denominator) == 0 )
+   if( IS_ZERO(*denominator) )
    {
       const int c = sgn(*numerator);
       if( c > 0 )
@@ -562,7 +574,7 @@ Number::Number(std::string_view text) : type_(Type::Plain)
 // Check if value is zero.
 bool Number::IsZero() const
 {
-   return type_ == Type::Plain && sgn(value()) == 0;
+   return type_ == Type::Plain && IS_ZERO(value());
 }
 
 // Compare number against native integer.
@@ -741,7 +753,7 @@ Number *Number::Mul(const Number &a, const Number &b)
       case Type::NotANumber:
          return Number::NotANumber();
       case Type::Plain:
-         if( a.value() > 0 )
+         if( IS_POSITIVE(a.value()) )
          {
             switch( b.type() )
             {
@@ -755,7 +767,7 @@ Number *Number::Mul(const Number &a, const Number &b)
                   break;
             }
          }
-         else if( a.value() < 0 )
+         else if( IS_NEGATIVE(a.value()) )
          {
             switch( b.type() )
             {
@@ -802,8 +814,9 @@ Number *Number::Div(const Number &a, const Number &b)
             case Type::NotANumber:
                return Number::NotANumber();
             case Type::Plain:
-               return new Number(b.value() >= 0 ? Type::PositiveInfinity
-                                                : Type::NegativeInfinity);
+               return new Number(
+                  IS_POSITIVE_OR_ZERO(b.value()) ? Type::PositiveInfinity
+                                                 : Type::NegativeInfinity);
          }
          UNREACHABLE();
       case Type::NegativeInfinity:
@@ -814,8 +827,9 @@ Number *Number::Div(const Number &a, const Number &b)
             case Type::NotANumber:
                return Number::NotANumber();
             case Type::Plain:
-               return new Number(b.value() >= 0 ? Type::NegativeInfinity
-                                                : Type::PositiveInfinity);
+               return new Number(
+                  IS_POSITIVE_OR_ZERO(b.value()) ? Type::NegativeInfinity
+                                                 : Type::PositiveInfinity);
          }
          UNREACHABLE();
       case Type::NotANumber:
@@ -833,12 +847,12 @@ Number *Number::Div(const Number &a, const Number &b)
          }
          break;
    }
-   if( b.value() == 0 )
+   if( IS_ZERO(b.value()) )
    {
       return new Number(
-         a.value() == 0 ? Type::NotANumber
-                        : a.value() > 0 ? Type::PositiveInfinity
-                                        : Type::NegativeInfinity);
+         IS_ZERO(a.value()) ? Type::NotANumber
+                            : IS_POSITIVE(a.value()) ? Type::PositiveInfinity
+                                                     : Type::NegativeInfinity);
    }
    return new Number(new mpq_class(a.value() / b.value()));
 }
@@ -899,7 +913,7 @@ Number *Number::Mod(const Number &a, const Number &b)
       case Type::NotANumber:
          return Number::NotANumber();
       case Type::Plain:
-         if( b.value().get_num() == 0 )
+         if( IS_ZERO(b.value().get_num()) )
             return Number::NotANumber();
 
          if( a.type() == Type::Plain &&
@@ -1232,8 +1246,9 @@ Number *Number::ReducePrecision(const Number &n, int bits)
             if( q != nullptr )
                return new Number(q);
          }
-         assert(sgn(n.value()) != 0);
-         return sgn(n.value()) > 0 ? PositiveInfinity() : NegativeInfinity();
+         assert(IS_NONZERO(n.value()));
+         return IS_POSITIVE(n.value()) ? PositiveInfinity()
+                                       : NegativeInfinity();
 
       case Number::Type::PositiveInfinity: return PositiveInfinity();
       case Number::Type::NegativeInfinity: return NegativeInfinity();
@@ -1253,8 +1268,9 @@ Number *Number::FastReducePrecision(const Number &n)
             if( q != nullptr )
                return new Number(q);
          }
-         assert(sgn(n.value()) != 0);
-         return sgn(n.value()) > 0 ? PositiveInfinity() : NegativeInfinity();
+         assert(IS_NONZERO(n.value()));
+         return IS_POSITIVE(n.value()) ? PositiveInfinity()
+                                       : NegativeInfinity();
 
       case Number::Type::PositiveInfinity: return PositiveInfinity();
       case Number::Type::NegativeInfinity: return NegativeInfinity();

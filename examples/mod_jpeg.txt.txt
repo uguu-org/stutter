@@ -89,7 +89,7 @@ CopyBytesCopyBytes!!
 }}}HandleMarkerHandleMarker)))
 
 
-Tentatively the flag to say we haven't seën start-of-scan marker yet.
+Tentatively set the flag to say we haven't seën start-of-scan marker yet.
 00GotSOSGotSOS)))
 
 

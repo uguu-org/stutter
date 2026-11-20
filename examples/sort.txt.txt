@@ -106,7 +106,7 @@ Sort the other half of the list.
 Merge the two lists together.
 {{{}}}ლ(╹◡╹ლ)ლ(╹◡╹ლ)!!
 }}}
-;; contains exactly one element, so it's already sorted.
+;; List contains exactly one element, so it's already sorted.
 ?!?!!!
 }}}
 ;; List is empty.

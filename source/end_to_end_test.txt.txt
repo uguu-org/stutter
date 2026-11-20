@@ -1,0 +1,398 @@
+This file exercise all Stutter builtins functions, except IO functions.
+
+This is to exercise the evaluation pipeline from end to end.  The tests here
+are fairly basic, more comprehensive testing is done inside eval_test.cc.
+
+Outputs nothing on success.
+Outputs function name on failure.
+infinf@>@>@>
+
+
+# Helper functions.
+
+Return the last element from a nonempty list.
+{{{
+-1-1':':!!
+}}}TailTail)))
+
+
+Compare two lists of the same size, return 1 if they are equal.
+{{{
+Check for empty list.
+@(@(!!'#'#!! stack = a, b, size
+{{{
+Compare last element.
+11,,!!TailTail!! stack = a, b, a[-1]
+11,,!!TailTail!! stack = a, b, a[-1], b[-1]
+CmpCmp!!
+{{{
+Elements are equal.
+11']']!!@^@^!! stack = b_head, a
+11']']!!@^@^!! stack = a_head, b_head
+CmpSameSizeListCmpSameSizeList!!
+}}}
+{{{
+Elements are not equal.
+22@>@>!!00
+}}}
+?!?!!!
+}}}
+{{{
+Exhausted list elements, so the lists are equal.
+22@>@>!!11
+}}}
+?!?!!!
+}}}CmpSameSizeListCmpSameSizeList)))
+
+
+Compare two lists, return 1 if they are equal.
+{{{
+Compare list sizes.
+22@<@<!!'#'#!!@^@^!!'#'#!!==!!
+CmpSameSizeListCmpSameSizeList
+{{{
+Size mismatched.
+22@>@>!!00
+}}}
+?!?!!!
+}}}CmpListCmpList)))
+
+
+Compare two values, return 1 if they are equal.
+{{{
+@(@(!!?"?"!!
+{{{
+Expected scalar.
+@(@(!!(marker)(marker)$=$=!!
+{{{
+Expected marker.
+@)@)!!?`?`!!
+}}}
+{{{
+Expected string.
+11,,!!?"?"!!
+$=$=
+{{{
+Type mismatched.
+22@>@>!!00
+}}}
+?!?!!!
+}}}
+?!?!!!
+}}}
+{{{
+Expected list.
+11,,!!?'?'!!
+CmpListCmpList
+{{{
+Type mismatched.
+22@>@>!!00
+}}}
+?!?!!!
+}}}
+?!?!!!
+}}}CmpCmp)))
+
+
+Drop two arguments.
+{{{
+22@>@>!!
+}}}[92mPass[0m[92mPass[0m)))
+
+
+Given label and list of expected values, output line number and label,
+and drop everything from the stack.
+{{{
+@)@)!!
+
+Line number.
+@(@(!!?.?.!!@)@)!!$~$~!!: : $~$~!!
+
+Label.
+$~$~!!1010"""$~$~!!
+
+infinf@>@>!!
+}}}[91mFail[0m[91mFail[0m)))
+
+
+Check that stack contains expected contents, output label if not.
+Takes two arguments: label, list_of_expected_values
+{{{
+Check if we have exhausted expected list.
+@(@(!!'#'#!!
+{{{
+Expect at least one more value.
+@##@##!!22>>!!
+{{{
+Compare top of stack with tail of expected list.
+22,,!!
+11,,!!TailTail!!
+CmpCmp!!
+{{{
+Top of stack matched.
+
+Drop top of stack.
+33-1-1@&@&!!@)@)!!
+
+Drop tail of expected list.
+11']']!!
+
+Continue comparisons.
+TestTest!!
+}}}
+[91mFail[0m[91mFail[0m
+?!?!!!
+}}}
+[91mFail[0m[91mFail[0m
+?!?!!!
+}}}
+{{{
+Expect no more values.
+Stack should only contain the two arguments to Test function.
+@##@##!!22==!!
+[92mPass[0m[92mPass[0m
+[91mFail[0m[91mFail[0m
+?!?!!!
+}}}
+?!?!!!
+}}}TestTest)))
+
+
+# Tests.
+
+;;;
+NoOpNoOp {{{}}} TestTestTest
+
+1122++!!!
+{{{4455++!!}}}!!!
+ApplyApply {{{3399}}} TestTestTest
+
+11``;;???
+IfElseIfElse {{{``}}} TestTestTest
+
+00``;;???
+IfElseIfElse {{{;;}}} TestTestTest
+
+11``;;?!?!?!
+IfElseApplyIfElseApply {{{(marker)(marker)}}} TestTestTest
+
+00``;;?!?!?!
+IfElseApplyIfElseApply {{{}}} TestTestTest
+
+11?"?"?"
+{{{}}}?"?"?"
+```?"?"?"
+TypeCheckScalarTypeCheckScalar {{{1100;00}}} TestTestTest
+
+11?'?'?'
+{{{}}}?'?'?'
+```?'?'?'
+TypeCheckListTypeCheckList {{{001100}}} TestTestTest
+
+11?`?`?`
+{{{}}}?`?`?`
+```?`?`?`
+TypeCheckMarkerTypeCheckMarker {{{00;0011}}} TestTestTest
+
+11?.?.?.
+00>>>@^@^@^00>>>
+DebugSourceLocationDebugSourceLocation {{{11;11}}} TestTestTest
+
+?#?#?#
+;;?.?.?.@)@)@)>>>
+DebugStepCounterDebugStepCounter {{{11}}} TestTestTest
+
+```
+MarkerMarker {{{(marker)(marker)}}} TestTestTest
+
+{{{
+MarkerMarker {{{(marker)(marker)}}} TestTestTest
+
+}}}
+{{{1122}}}
+ListPackListPack {{{;{{{}}};{{{1122}}};}}} TestTestTest
+
+{{{1122}}}^^^
+ListUnpackListUnpack {{{1122}}} TestTestTest
+
+TestTest(((?'?'?'
+DictionaryGetDictionaryGet {{{11}}} TestTestTest
+
+``aa)))aabb)))bbcc)))cc!!!
+aa aa)))
+bb bb)))
+cc cc)))
+cc!!!
+DictionarySetDictionarySet {{{(marker)(marker)cc}}} TestTestTest
+
+{{{112233}}}11'('('(
+abcabc11'('('(
+SeqHeadSeqHead {{{;{{{11}}}aa}}} TestTestTest
+
+{{{112233}}}11')')')
+abcabc11')')')
+SeqTailSeqTail {{{;{{{33}}}cc}}} TestTestTest
+
+{{{112233}}}11'['['[
+abcabc11'['['[
+SeqSubSeqSub {{{;{{{2233}}}bcbc}}} TestTestTest
+
+{{{112233}}}11']']']
+abcabc11']']']
+SeqChopSeqChop {{{;{{{1122}}}abab}}} TestTestTest
+
+{{{112233}}}'^'^'^
+abcabc'^'^'^
+SeqReverseSeqReverse {{{;{{{332211}}}cbacba}}} TestTestTest
+
+{{{112233}}}11':':':
+abcabc11':':':
+SeqElementSeqElement {{{;22bb}}} TestTestTest
+
+{{{112233}}}'#'#'#
+abcabc'#'#'#
+SeqSizeSeqSize {{{33;33}}} TestTestTest
+
+{{{112233}}}44'+'+'+
+{{{112233}}}{{{4455}}}'+'+'+
+abcabcdd'+'+'+
+SeqAppendSeqAppend {{{;{{{11223344}}}{{{1122334455}}}abcdabcd}}} TestTestTest
+
+11@(@(@(
+StackDupStackDup {{{11;11}}} TestTestTest
+
+1122@)@)@)
+StackPopStackPop {{{11}}} TestTestTest
+
+11223322@<@<@<
+StackCopyStackCopy {{{112233;2233}}} TestTestTest
+
+11223322@>@>@>
+StackDropStackDrop {{{11}}} TestTestTest
+
+112233@^@^@^
+StackSwapStackSwap {{{113322}}} TestTestTest
+
+11223311,,,
+StackGetStackGet {{{11223322}}} TestTestTest
+
+112233xx11...
+StackSetStackSet {{{11xx33}}} TestTestTest
+
+112233```11[[[
+StackPeekStackPeek {{{112233(marker)(marker)33}}} TestTestTest
+
+112233```xx11]]]
+StackPokeStackPoke {{{1122xx(marker)(marker)}}} TestTestTest
+
+1122```334455@#@#@#
+StackSizeStackSize {{{1122(marker)(marker)33445533}}} TestTestTest
+
+1122```334455@##@##@##
+StackFullSizeStackFullSize {{{1122(marker)(marker)33445566}}} TestTestTest
+
+112233443311@&@&@&
+StackRollStackRoll {{{11442233}}} TestTestTest
+
+aa;aa$<$<$<
+aabb$<$<$<
+StringLessThanStringLessThan {{{0011}}} TestTestTest
+
+aa;aa$<=$<=$<=
+aabb$<=$<=$<=
+StringLessThanOrEqualToStringLessThanOrEqualTo {{{11;11}}} TestTestTest
+
+aa;aa$>$>$>
+bbaa$>$>$>
+StringGreaterThanStringGreaterThan {{{0011}}} TestTestTest
+
+aa;aa$>=$>=$>=
+bbaa$>=$>=$>=
+StringGreaterThanOrEqualToStringGreaterThanOrEqualTo {{{11;11}}} TestTestTest
+
+aa;aa$=$=$=
+aabb$=$=$=
+StringEqualToStringEqualTo {{{1100}}} TestTestTest
+
+aa;aa$!=$!=$!=
+aabb$!=$!=$!=
+StringNotEqualToStringNotEqualTo {{{0011}}} TestTestTest
+
+1/21/23/43/4+++
+0.10.10.20.2+++
+NumberAddNumberAdd {{{5/45/43/103/10}}} TestTestTest
+
+1/21/23/43/4---
+0.10.10.20.2---
+NumberSubNumberSub {{{-1/4-1/4-1/10-1/10}}} TestTestTest
+
+1/21/23/43/4***
+0.10.10.20.2***
+NumberMulNumberMul {{{3/83/81/501/50}}} TestTestTest
+
+1/21/23/43/4///
+0.10.10.20.2///
+NumberDivNumberDiv {{{2/32/31/21/2}}} TestTestTest
+
+222277:/:/:/
+NumberIDivNumberIDiv {{{33}}} TestTestTest
+
+222277%%%
+NumberModNumberMod {{{11}}} TestTestTest
+
+22/722/711:<:<:<
+NumberBitwiseLeftShiftNumberBitwiseLeftShift {{{66}}} TestTestTest
+
+22/722/711:>:>:>
+NumberBitwiseRightShiftNumberBitwiseRightShift {{{11}}} TestTestTest
+
+22/722/722:&:&:&
+NumberBitwiseAndNumberBitwiseAnd {{{22}}} TestTestTest
+
+22/722/722:|:|:|
+NumberBitwiseOrNumberBitwiseOr {{{33}}} TestTestTest
+
+22/722/722:^:^:^
+NumberBitwiseXorNumberBitwiseXor {{{11}}} TestTestTest
+
+1.51.53/23/2<<<
+4/34/33/23/2<<<
+NumberLessThanNumberLessThan {{{0011}}} TestTestTest
+
+1.51.53/23/2<=<=<=
+4/34/33/23/2<=<=<=
+NumberLessThanOrEqualToNumberLessThanOrEqualTo {{{11;11}}} TestTestTest
+
+1.51.53/23/2>>>
+5/35/33/23/2>>>
+NumberGreaterThanNumberGreaterThan {{{0011}}} TestTestTest
+
+1.51.53/23/2>=>=>=
+5/35/33/23/2>=>=>=
+NumberGreaterThanOrEqualToNumberGreaterThanOrEqualTo {{{11;11}}} TestTestTest
+
+1125e-31125e-39/89/8===
+NaNNan0/00/0===
+NumberEqualToNumberEqualTo {{{1100}}} TestTestTest
+
+1125e-31125e-39/89/8!=!=!=
+NaNNaN0/00/0!=!=!=
+NumberNotEqualToNumberNotEqualTo {{{0011}}} TestTestTest
+
+0x313233340x31323334"""
+NumberToBigEndianBytesNumberToBigEndianBytes {{{12341234}}} TestTestTest
+
+0x313233340x31323334";";";
+NumberToLittleEndianBytesNumberToLittleEndianBytes {{{43214321}}} TestTestTest
+
+12341234###0x313233340x31323334===
+NumberFromBigEndianBytesNumberFromBigEndianBytes {{{11}}} TestTestTest
+
+12341234#;#;#;0x343332310x34333231===
+NumberFromLittleEndianBytesNumberFromLittleEndianBytes {{{11}}} TestTestTest
+
+1e-99991e-9999/~/~/~
+NumberFastLimitPrecisionNumberFastLimitPrecision {{{00}}} TestTestTest
+
+0.1428570.14285788/~~/~~/~~
+NumberLimitPrecisionNumberLimitPrecision {{{1/71/7}}} TestTestTest

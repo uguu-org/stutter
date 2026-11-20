@@ -68,7 +68,7 @@ static constexpr BuiltinInfo kBuiltinInfoList[] =
    {"?'",  1, 1, ID(TypeCheckList)},
    {"?`",  1, 1, ID(TypeCheckMarker)},
    {"?.",  1, 2, ID(DebugSourceLocation)},
-   {"?#",  1, 2, ID(DebugStepCounter)},
+   {"?#",  0, 1, ID(DebugStepCounter)},
 
    {"`",   0, 1, ID(Marker)},
    {"{",   0, 1, ID(Marker)},
@@ -171,7 +171,7 @@ void InitBuiltins(BuiltinMap *builtins)
       // Names must be unique.  This is checked by the assert below.
       //
       // Values do not need to be unique, but they do need to cover
-      // every available function.  This is checked by eval_test.cc.
+      // every available function.  This is checked by builtins_test.cc.
       assert(builtins->find(kBuiltinInfoList[i].name) == builtins->end());
       builtins->insert(std::make_pair(kBuiltinInfoList[i].name,
                                       kBuiltinInfoList[i].builtin));

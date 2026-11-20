@@ -293,6 +293,22 @@ enum class Builtin
    BuiltinCount
 };
 
+// Translation map from builtin name to enumerator value.
+//
+// There is an optimization opportunity here in that all builtin operator
+// names are known ahead of time, so we should be able to save some cycles
+// by constructing a perfect hash.  There are a few libraries for doing this
+// at compile time, but I didn't include those to avoid extra dependencies.
+//
+// Without using perfect hash, an easier optimization would be to replace
+// the default std::hash<std::string_view> with a trivial hash that just
+// returns the first two bytes.  This works because most of the builtin
+// names are one or two bytes.  The end result is a speed up of almost 1%
+// when running the Mandelbrot set example.  Or to put it another way,
+// it's a change of not even 1%, so we dropped that change.
+//
+// By the way, replacing "unordered_map" here with "map", leads to a
+// slowdown of ~34%.
 using BuiltinMap = std::unordered_map<std::string_view, Builtin>;
 
 // Initialize table of token strings to builtin mappings.

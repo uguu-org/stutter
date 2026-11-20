@@ -407,6 +407,10 @@ ii!!! Final stack = NaN
 | SeqReverse | `abc 1 '^`           | `cba`           |
 | SeqElement | `{a,b,c} 0 ':`       | `a`             |
 | SeqElement | `abc 0 ':`           | `a`             |
+| SeqElement | `{a,b,c} 1 ':`       | `b`             |
+| SeqElement | `abc 1 ':`           | `b`             |
+| SeqElement | `{a,b,c} -1 ':`      | `c`             |
+| SeqElement | `abc -1 ':`          | `c`             |
 | SeqSize    | `{a,b,c} '#`         | `3`             |
 | SeqSize    | `abc '#`             | `3`             |
 | SeqSize    | (marker) `'#`        | (marker)        |
@@ -428,7 +432,7 @@ SeqChop drops the last few elements or the last few bytes in a sequence.
 
 SeqReverse reverses all elements or bytes in a sequence.  Note that using SeqReverse on scalars containing multibyte characters will result in corrupted characters.
 
-SeqElement returns a list element or a string byte.  Attempting to fetch an element out of bounds will result in marker or empty string getting returned, depending on input type.  Note that there is no corresponding function to modify an element in-place, you must rebuild the string or list.  Because ListPack and all sequence functions don't read past markers, there are no functions to add a marker to a list, which is why lists can never contain markers.
+SeqElement returns a list element or a string byte.  Negative indices references elements from the back, so index -1 is the last element.  Attempting to fetch an element out of bounds will result in marker or empty string getting returned, depending on input type.  Note that there is no corresponding function to modify an element in-place, you must rebuild the string or list.  Because ListPack and all sequence functions don't read past markers, there are no functions to add a marker to a list, which is why lists can never contain markers.
 
 SeqSize returns the number of elements in a list, or number of bytes in a string.
 

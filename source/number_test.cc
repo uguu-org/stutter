@@ -281,16 +281,6 @@ static void TestIsZero()
    assert(!Number("nan").IsZero());
    assert(!Number("inf").IsZero());
    assert(!Number("-inf").IsZero());
-
-   assert(!Number("0").IsNonZero());
-   assert(!Number(" 0 ").IsNonZero());
-   assert(!Number(" 0 / 42 ").IsNonZero());
-
-   assert(Number("1").IsNonZero());
-   assert(Number("").IsNonZero());
-   assert(Number("nan").IsNonZero());
-   assert(Number("inf").IsNonZero());
-   assert(Number("-inf").IsNonZero());
 }
 
 // Test comparison.

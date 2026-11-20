@@ -50,7 +50,6 @@ public:
 
    // Check if value is zero.
    bool IsZero() const;
-   bool IsNonZero() const { return !IsZero(); }
 
    // Compare number against native integer.  Returns 0 if number is
    // NaN, otherwise return negative/zero/positive number if compares

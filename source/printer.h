@@ -28,7 +28,8 @@ namespace stutter {
 // This class is derived from Parser, but note that the handler
 // functions in the Parser base class should not be set, since the
 // calls will likely happen out of order.
-class FuseVerbs : public Parser {
+class FuseVerbs : public Parser
+{
 public:
    // Takes ownership of parser.
    explicit FuseVerbs(Parser *parser);
@@ -36,17 +37,14 @@ public:
    Token Next() final;
 
 private:
-   // Check is a token is an apply verb.
-   bool IsApply(const std::string &t) const;
-
    // Wrapped parser.
    std::unique_ptr<Parser> parser_;
 
+   // Apply function name.
+   const std::string_view apply_;
+
    // Buffered token.  If buffer is empty, token type will be "End".
    Token buffer_;
-
-   // Map of builtin functions.
-   BuiltinMap builtins_;
 };
 
 class Printer
@@ -137,7 +135,7 @@ private:
    // Output leading indentation.
    void OutputIndent();
 
-   // Function names.
+   // Apply function name.
    const std::string_view apply_;
 
    // Indentation level.

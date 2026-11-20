@@ -1,7 +1,14 @@
 #!/bin/bash
 # Try compiling sources against various C++ compiler + standard combinations.
 #
+#   ./test_compile_all.sh *.cc
+#
 # Minimum supported version is C++17.
+#
+# This script works by collecting all compilation commands into a temporary
+# shell script, and then use xargs to run all commands in parallel.  For a
+# different method that's better integrated with make, see
+# generate_test_compile_makefile.sh
 
 set -euo pipefail
 

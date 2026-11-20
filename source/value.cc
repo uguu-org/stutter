@@ -82,6 +82,8 @@ void ValueDictionary::Add(const std::string &key, RefValue value)
       case Value::Type::Empty:
          if( key.empty() )
             dictionary_.erase(key);
+         else
+            dictionary_[key] = value;
          return;
 
       case Value::Type::Scalar:

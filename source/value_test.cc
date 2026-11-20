@@ -301,6 +301,15 @@ static void TestValueDictionary()
    assert(d.dictionary().size() == 1);
    d.Add("key4", Value::NewScalar("key4"));
    assert(d.dictionary().size() == 0);
+
+   d.Add("key5", Value::NewScalar("value5"));
+   assert(d.Lookup("key5")->AsString() == "value5");
+   assert(d.dictionary().size() == 1);
+   d.Add("key5", Value::NewEmpty());
+   assert(d.Lookup("key5")->AsString() == "");
+   assert(d.dictionary().size() == 1);
+   d.Add("key5", Value::NewScalar("key5"));
+   assert(d.dictionary().size() == 0);
 }
 
 static bool HasExpectedType(ValueDictionary::ValueOrLoop x,
