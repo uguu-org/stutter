@@ -355,7 +355,7 @@ One advantage for using this style is that the code would conform to the syntax 
 DictionaryGet looks up key in the dictionary, and returns the corresponding value.
 
 + If key is a list, it's converted into a scalar by recursively joining all elements together with no separators.
-+ If key is not found in the dictionary, the key value itself is pushed onto the stack, so dictionary lookups never fail.
++ If key is not found in the dictionary, the key itself is pushed onto the stack, so dictionary lookups never fail.
 + If key is a list, and there is no value associated with the scalar conversion of the list, the result will be the scalar representation of the list.
 + If top of stack is a marker, DictionaryGet does nothing.
 
@@ -628,13 +628,14 @@ NumberFromLittleEndianBytes works just like NumberFromBigEndianBytes, except the
 | NumberLimitPrecision     | ``142857/1000000 32 /~~`` | `142857/1000000` |
 | NumberLimitPrecision     | ``142857/1000000 16 /~~`` | `1/7`            |
 | NumberLimitPrecision     | ``42 -1 /~~``             | `42`             |
+| NumberLimitPrecision     | ``42 {} /~~``             | `42`             |
 | NumberLimitPrecision     | ``42 2 /~~``              | `Infinity`       |
 | NumberLimitPrecision     | ``{1} 16 /~~ ``           | `{1}`            |
 | NumberLimitPrecision     | (marker) `` /~~ ``        | (marker)         |
 
 NumberFastLimitPrecision checks the number of bits needed to store the numerator and denominator.  If neither the numerator nor denominator costs excessive bits, the number is left untouched.  Otherwise, precision is reduced by converting the number to IEEE 754 double precision floating point, and back to rational.  The end result might still costs a lot of bits, but usually the numerator or denominator will have fewer than ~53 bits after the operation.  This function prioritizes speed over accuracy.
 
-NumberLimitPrecision takes a number and the expected number of bits.  If neither the numerator nor denominator costs more than the expected number of bits, the number is left untouched.  Otherwise, this function returns the nearest rational number that will fit in the specified number bits.  If the integer part will not fit, infinity is returned.  This function prioritizes accuracy over speed.
+NumberLimitPrecision takes a number and the expected number of bits.  If neither the numerator nor denominator costs more than the expected number of bits, the number is left untouched.  If the number of bits is not a number, or if it's less than 2, the number is left untouched.  Otherwise, this function returns the nearest rational number that will fit in the specified number bits.  If the integer part will not fit, infinity is returned.  This function prioritizes accuracy over speed.
 
 ## Details
 
@@ -742,7 +743,7 @@ The first number is a step counter, followed by an optional `*` if the token is 
 
 `-n {number}` or `--steps {number}`: For `--run` and `--trace`, stop running after reaching this many steps.  Default is unlimited.  This is meant as a safeguard against runaway programs, but you can always just send SIGINT to interrupt the program, hence the unlimited default.
 
-`-m {number}` or `--values {number}`: Stop running if program has more than this many values are live.  Default is 640K.  This is meant as a safeguard against programs that eat up too much memory.  Note that Stutter values are copy-on-write, and individual values can still cost a lot of memory if they are used for holding long strings or numbers, so this limit is not foolproof.  On systems that support resource limits (such as `ulimit` in Bash), you should use that instead.
+`-m {number}` or `--values {number}`: Stop running if program has more than this many live values.  Default is 640K.  This is meant as a safeguard against programs that eat up too much memory.  Note that Stutter values are copy-on-write, and individual values can still cost a lot of memory if they are used for holding long strings or numbers, so this limit is not foolproof.  On systems that support resource limits (such as `ulimit` in Bash), you should use that instead.
 
 `-ps` or `--print-stutter`: Output Stutter program that is functionally equivalent to the input program.
 

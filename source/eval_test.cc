@@ -2087,6 +2087,7 @@ static void TestNumberLimitPrecision()
    TEST_OP(NumberLimitPrecision, ",7",   "");
    TEST_OP(NumberLimitPrecision, "7,{}", "7");
    TEST_OP(NumberLimitPrecision, "7,0",  "7");
+   TEST_OP(NumberLimitPrecision, "7,1",  "7");
    TEST_OP(NumberLimitPrecision, "7,-1", "7");
 }
 

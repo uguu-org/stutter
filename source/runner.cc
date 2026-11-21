@@ -169,7 +169,7 @@ Mode options:
 
    -m {number} or --values {number}
 
-      Stop running if program has more than this many values are live.
+      Stop running if program has more than this many live values.
       Default is 640K.
 
    -ps or --print-stutter
