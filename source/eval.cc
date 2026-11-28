@@ -8,58 +8,6 @@
 namespace stutter {
 namespace {
 
-// Apply a list value.
-//
-// See comments in Apply() for how this enables user-defined functions.
-static void ApplyList(Env *env, RefValue operand)
-{
-   assert(operand->type() == Value::Type::List);
-
-   // Traverse list elements from back to front as we push them on to
-   // the instruction stack, so when instructions are popped off the
-   // stack, the order will match what's in the original list.
-   for(RefValueList::reverse_iterator i = operand->mutable_list()->rbegin();
-       i != operand->mutable_list()->rend(); ++i)
-   {
-      if( (*i)->type() != Value::Type::Scalar )
-      {
-         // Non-scalar types are always pushed as nouns.
-         env->instructions.push_back(std::make_pair(
-            *i, InstructionType::Noun));
-         continue;
-      }
-
-      // For scalar types, we need to check if the value recursively
-      // maps to more "apply" functions.  If so, those "apply"
-      // functions will be pushed as verbs.
-      //
-      // Note that the value must recursively resolves to a scalar of
-      // "apply", and not a list of "{apply}", for example.  If we
-      // don't check the value type, we would automatically change any
-      // list value that looks like "apply" into verbs, which include
-      // things like "{!}", "{{},{{!}}}", etc.  It feels inconsistent,
-      // and the utility of accepting such things is limited.
-      ValueDictionary::ValueOrLoop v =
-         env->dictionary.RecursiveLookup((*i)->AsString());
-      if( std::holds_alternative<ValueDictionary::LookupLoop>(v) )
-      {
-         // Add infinite loops as nouns.
-         env->instructions.push_back(std::make_pair(*i, InstructionType::Noun));
-         continue;
-      }
-      if( RefValue a = std::get<RefValue>(v);
-          a->type() == Value::Type::Scalar &&
-          env->LookupBuiltin(a->AsString()) == Builtin::Apply )
-      {
-         env->instructions.push_back(std::make_pair(
-            *i, InstructionType::Verb));
-         continue;
-      }
-      env->instructions.push_back(std::make_pair(
-         *i, InstructionType::Noun));
-   }
-}
-
 // Apply top of stack.
 //
 // Having a dedicated "apply" function enables the language to have
@@ -80,12 +28,12 @@ static void Apply(Env *env)
    {
       case Value::Type::Empty:
       case Value::Type::Scalar:
-         env->instructions.push_back(std::make_pair(
-            env->stack.Pop(), InstructionType::Verb));
+         env->instructions.push_back(Instruction::Verb(env->stack.Pop()));
          return;
 
       case Value::Type::List:
-         ApplyList(env, env->stack.Pop());
+         if( RefValue operand = env->stack.Pop(); !(operand->list().empty()) )
+            env->instructions.push_back(Instruction::Verb(operand));
          return;
 
       case Value::Type::Marker:
@@ -136,7 +84,8 @@ static void ApplyStep(Env *env, RefValue operand)
                   return;
 
                case Value::Type::List:
-                  ApplyList(env, value);
+                  if( !(value->list().empty()) )
+                     env->instructions.push_back(Instruction::Verb(value));
                   return;
                case Value::Type::Marker:
                   env->stack.Push(value);
@@ -147,8 +96,7 @@ static void ApplyStep(Env *env, RefValue operand)
          UNREACHABLE();
 
       case Value::Type::List:
-         ApplyList(env, operand);
-         return;
+         UNREACHABLE();
 
       case Value::Type::Marker:
          env->stack.Push(Value::NewMarker());
@@ -248,8 +196,11 @@ static void IfElseApply(Env *env)
    // that it's applied in the next step.  We don't want to call
    // ApplyStep to apply the value right away because we want the
    // selected value to be visible in trace mode.
-   env->instructions.push_back(std::make_pair(env->stack.Pop(),
-                                              InstructionType::Verb));
+   if( RefValue value = env->stack.Pop();
+       value->type() != Value::Type::List || !(value->list().empty()) )
+   {
+      env->instructions.push_back(Instruction::Verb(value));
+   }
 }
 
 // Check for scalar type at top of stack.
@@ -1252,6 +1203,18 @@ static void NumberLimitPrecision(Env *env)
 
 }  // namespace
 
+
+// Check if a scalar name recursively translates to the apply function.
+bool Env::IsApply(const std::string &name)
+{
+   ValueDictionary::ValueOrLoop v = dictionary.RecursiveLookup(name);
+   if( std::holds_alternative<ValueDictionary::LookupLoop>(v) )
+      return false;
+   RefValue a = std::get<RefValue>(v);
+   return a->type() == Value::Type::Scalar &&
+          LookupBuiltin(a->AsString()) == Builtin::Apply;
+}
+
 // Run a builtin function.
 void RunBuiltin(Env *env, const Builtin func)
 {
@@ -1470,20 +1433,61 @@ void Step(Env *env)
    // will run out of patience long before then and kill the running program.
    env->steps++;
 
-   // Remove instruction from instruction stack and run.
-   RefValue value = env->instructions.back().first;
-   const InstructionType type = env->instructions.back().second;
-   env->instructions.pop_back();
-   switch( type )
+   Instruction &i = env->instructions.back();
+
+   // Nouns are moved to stack without further processing.
+   if( i.IsNoun() )
    {
-      case InstructionType::Noun:
-         env->stack.Push(value);
-         return;
-      case InstructionType::Verb:
-         ApplyStep(env, value);
-         return;
+      env->stack.Push(i.value);
+      env->instructions.pop_back();
+      return;
    }
-   UNREACHABLE();
+
+   // Verbs that are not lists are executed directly.
+   if( i.value->type() != Value::Type::List )
+   {
+      RefValue value = i.value;
+      env->instructions.pop_back();
+      ApplyStep(env, value);
+      return;
+   }
+
+   // Verbs that are lists requires unpacking.
+   //
+   // List that has been added to the instruction stack is always nonempty,
+   // hence the assert below.  This is true because we always check for list
+   // being nonempty before adding them to the instruction stack, search for
+   // calls to Instruction::Verb following a test for "list().empty()" to
+   // see where this is done.
+   //
+   // Alternatively, we can remove those empty checks in the few places
+   // above and only do the check here, but testing shows that we get
+   // slightly better performance by doing the check earlier.  Honestly, the
+   // "slightly" better performance might just as well be due to noise
+   // considering that adding empty lists is not common.
+   assert(!(i.value->list().empty()));
+   RefValue value = (*(i.value->mutable_list()))[i.index++];
+   if( i.index >= static_cast<int>(i.value->list().size()) )
+      env->instructions.pop_back();
+
+   // After unpacking, non-scalar values are pushed to the stack.
+   if( value->type() != Value::Type::Scalar )
+   {
+      env->stack.Push(value);
+      return;
+   }
+
+   // Scalar values that recursively resolves to apply function are
+   // changed into verbs.
+   if( env->IsApply(value->AsString()) )
+   {
+      RunBuiltin(env, Builtin::Apply);
+      return;
+   }
+
+   // Values that resolve to infinite loops and values that don't resolve
+   // to apply function are pushed to the stack.
+   env->stack.Push(value);
 }
 
 // Show function arguments or results.
@@ -1593,16 +1597,33 @@ void PreviewStep(Env *env)
 {
    assert(!env->instructions.empty());
    env->last_function = Builtin::NoOp;
-   switch( env->instructions.back().second )
+   Instruction &i = env->instructions.back();
+   if( i.IsNoun() )
    {
-      case InstructionType::Noun:
-         PreviewNoun(env, env->instructions.back().first);
-         return;
-      case InstructionType::Verb:
-         PreviewVerb(env, env->instructions.back().first);
-         return;
+      PreviewNoun(env, i.value);
    }
-   UNREACHABLE();
+   else
+   {
+      if( i.value->type() != Value::Type::List )
+      {
+         PreviewVerb(env, i.value);
+      }
+      else
+      {
+         assert(!(i.value->list().empty()));
+         assert(i.index < static_cast<int>(i.value->list().size()));
+         RefValue value = (*(i.value->mutable_list()))[i.index];
+         if( value->type() == Value::Type::Scalar &&
+             env->IsApply(value->AsString()) )
+         {
+            PreviewVerb(env, value);
+         }
+         else
+         {
+            PreviewNoun(env, value);
+         }
+      }
+   }
 }
 
 // Show value that was placed on the stack.

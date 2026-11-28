@@ -566,16 +566,14 @@ void Runner::Run(Parser *parser)
          {
             case Parser::TokenType::Noun:
                env_.instructions.push_back(
-                  std::make_pair(Value::NewScalar(token.token),
-                                 InstructionType::Noun));
-               env_.instructions.back().first->SetSourceLocation(token.line,
+                  Instruction::Noun(Value::NewScalar(token.token)));
+               env_.instructions.back().value->SetSourceLocation(token.line,
                                                                  token.column);
                break;
             case Parser::TokenType::Verb:
                env_.instructions.push_back(
-                  std::make_pair(Value::NewScalar(token.token),
-                                 InstructionType::Verb));
-               env_.instructions.back().first->SetSourceLocation(token.line,
+                  Instruction::Verb(Value::NewScalar(token.token)));
+               env_.instructions.back().value->SetSourceLocation(token.line,
                                                                  token.column);
                break;
             case Parser::TokenType::End:

@@ -165,20 +165,47 @@ static bool CheckStack(Env *env,
    return false;
 }
 
+// Check if a value recursively translates to an apply function.
+static bool IsApplyFunction(Env *env, RefValue value)
+{
+   return value->type() == Value::Type::Scalar &&
+          env->IsApply(value->AsString());
+}
+
+// Append a single instruction step.
+static std::string InstructionStepToString(RefValue value, bool verb)
+{
+   std::string r;
+
+   switch( value->type() )
+   {
+      case Value::Type::Empty:
+         break;
+      case Value::Type::Scalar:
+         r = value->AsString();
+         break;
+      case Value::Type::List:
+         r.push_back('{');
+         PopulateStringFromList(value->mutable_list(), &r);
+         r.push_back('}');
+         break;
+      case Value::Type::Marker:
+         r = kMarker;
+         break;
+   }
+   if( verb )
+      r.push_back('!');
+   return r;
+}
+
 // Get string representation for list of instructions.
-static std::string InstructionListToString(
-   const std::vector<Instruction> &instructions)
+static std::string InstructionListToString(Env *env)
 {
    bool first_element = true;
    std::string s;
 
-   for(std::vector<Instruction>::const_reverse_iterator i =
-          instructions.rbegin();
-       i != instructions.rend(); ++i)
+   auto append_instruction = [&s, &first_element](std::string_view text)
    {
-      const RefValue &value = i->first;
-      const InstructionType type = i->second;
-
       if( first_element )
       {
          first_element = false;
@@ -187,24 +214,32 @@ static std::string InstructionListToString(
       {
          s.push_back(',');
       }
-      switch( value->type() )
+      s.append(text);
+   };
+
+   for(std::vector<Instruction>::const_reverse_iterator i =
+          env->instructions.rbegin();
+       i != env->instructions.rend(); ++i)
+   {
+      if( i->IsNoun() || i->value->type() != Value::Type::List )
       {
-         case Value::Type::Empty:
-            break;
-         case Value::Type::Scalar:
-            s.append(value->AsString());
-            break;
-         case Value::Type::List:
-            s.push_back('{');
-            PopulateStringFromList(value->mutable_list(), &s);
-            s.push_back('}');
-            break;
-         case Value::Type::Marker:
-            s.append(kMarker);
-            break;
+         // For nouns and non-list types, there is no special cursor magic,
+         // and each instruction corresponds to exactly one step.
+         append_instruction(InstructionStepToString(i->value, !(i->IsNoun())));
       }
-      if( type == InstructionType::Verb )
-         s.push_back('!');
+      else
+      {
+         // For list verbs, we need a secondary cursor to unpack
+         // the inner elements.
+         assert(!(i->value->list().empty()));
+         for(int j = i->index; j < static_cast<int>(i->value->list().size());
+             j++)
+         {
+            RefValue &value = (*(i->value->mutable_list()))[j];
+            append_instruction(
+               InstructionStepToString(value, IsApplyFunction(env, value)));
+         }
+      }
    }
    return s;
 }
@@ -212,7 +247,7 @@ static std::string InstructionListToString(
 // Check that list of instructions matches expected string.
 static bool CheckInstructions(Env *env, std::string_view expected)
 {
-   const std::string instructions = InstructionListToString(env->instructions);
+   const std::string instructions = InstructionListToString(env);
    if( instructions == expected )
       return true;
 
@@ -403,8 +438,8 @@ static void TestNoOp()
    };
    env.instructions =
    {
-      /* 1 */ {Value::NewScalar("no-op"), InstructionType::Verb},
-      /* 2 */ {Value::NewScalar("unknown instruction"), InstructionType::Verb}
+      /* 1 */ Instruction::Verb(Value::NewScalar("no-op")),
+      /* 2 */ Instruction::Verb(Value::NewScalar("unknown instruction")),
    };
    std::reverse(env.instructions.begin(), env.instructions.end());
 
@@ -683,36 +718,36 @@ static void TestIfElseApply()
 
    auto expect_true_list = [](Env *env)
    {
-      assert(CheckInstructions(env, "{true}!"));
+      assert(CheckInstructions(env, "true,list"));
    };
    auto expect_false_list = [](Env *env)
    {
-      assert(CheckInstructions(env, "{false}!"));
+      assert(CheckInstructions(env, "false,list"));
    };
 
-   TEST_OP(IfElseApply, "0,{true},{false}",      "",
+   TEST_OP(IfElseApply, "0,{true,list},{false,list}",      "",
            TestOptions().post_test(expect_false_list));
-   TEST_OP(IfElseApply, "+0,{true},{false}",     "",
+   TEST_OP(IfElseApply, "+0,{true,list},{false,list}",     "",
            TestOptions().post_test(expect_false_list));
-   TEST_OP(IfElseApply, "-0,{true},{false}",     "",
+   TEST_OP(IfElseApply, "-0,{true,list},{false,list}",     "",
            TestOptions().post_test(expect_false_list));
-   TEST_OP(IfElseApply, "0/-1,{true},{false}",   "",
+   TEST_OP(IfElseApply, "0/-1,{true,list},{false,list}",   "",
            TestOptions().post_test(expect_false_list));
-   TEST_OP(IfElseApply, "1/2,{true},{false}",    "",
+   TEST_OP(IfElseApply, "1/2,{true,list},{false,list}",    "",
            TestOptions().post_test(expect_true_list));
-   TEST_OP(IfElseApply, "nan,{true},{false}",    "",
+   TEST_OP(IfElseApply, "nan,{true,list},{false,list}",    "",
            TestOptions().post_test(expect_true_list));
-   TEST_OP(IfElseApply, "{},{true},{false}",     "",
+   TEST_OP(IfElseApply, "{},{true,list},{false,list}",     "",
            TestOptions().post_test(expect_true_list));
-   TEST_OP(IfElseApply, "marker,{true},{false}", "",
+   TEST_OP(IfElseApply, "marker,{true,list},{false,list}", "",
            TestOptions().post_test(expect_true_list));
-   TEST_OP(IfElseApply, "text,{true},{false}",   "",
+   TEST_OP(IfElseApply, "text,{true,list},{false,list}",   "",
            TestOptions().post_test(expect_true_list));
-   TEST_OP(IfElseApply, "0x0,{true},{false}",    "",
+   TEST_OP(IfElseApply, "0x0,{true,list},{false,list}",    "",
            TestOptions().post_test(expect_false_list));
-   TEST_OP(IfElseApply, "0x,{true},{false}",     "",
+   TEST_OP(IfElseApply, "0x,{true,list},{false,list}",     "",
            TestOptions().post_test(expect_false_list));
-   TEST_OP(IfElseApply, "0xo,{true},{false}",    "",
+   TEST_OP(IfElseApply, "0xo,{true,list},{false,list}",    "",
            TestOptions().post_test(expect_true_list));
 }
 
@@ -2139,9 +2174,27 @@ static bool TraceStep(Env *env, std::string_view expected_stack)
       return false;
    }
 
-   std::string input = env->instructions.back().first->AsString();
-   input.append(env->instructions.back().second == InstructionType::Noun
-      ? " (Noun)" : " (Verb)");
+   Instruction &i = env->instructions.back();
+   std::string input;
+   if( i.IsNoun() )
+   {
+      input = i.value->AsString() + " (Noun)";
+   }
+   else
+   {
+      if( i.value->type() != Value::Type::List )
+      {
+         input = i.value->AsString() + " (Verb)";
+      }
+      else
+      {
+         assert(!(i.value->list().empty()));
+         assert(i.index < static_cast<int>(i.value->list().size()));
+         RefValue value = (*(i.value->mutable_list()))[i.index];
+         input.append(value->AsString());
+         input.append(IsApplyFunction(env, value) ? " (Verb)" : " (Noun)");
+      }
+   }
 
    Step(env);
    return CheckStack(env, input, expected_stack);
@@ -2167,70 +2220,70 @@ static void TestStep()
    // order for convenience, so we will reverse the list before running.
    env.instructions =
    {
-      /*  1 */ {Value::NewScalar("2"), InstructionType::Noun},
-      /*  2 */ {Value::NewScalar("3"), InstructionType::Verb},
-      /*  3 */ {Value::NewScalar("add"), InstructionType::Verb},
+      /*  1 */ Instruction::Noun(Value::NewScalar("2")),
+      /*  2 */ Instruction::Verb(Value::NewScalar("3")),
+      /*  3 */ Instruction::Verb(Value::NewScalar("add")),
 
-      /*  4 */ {Value::NewMarker(), InstructionType::Verb},
-      /*  5 */ {Value::NewScalar("5"), InstructionType::Noun},
-      /*  6 */ {Value::NewScalar("7"), InstructionType::Noun},
-      /*  7 */ {Value::NewScalar("add"), InstructionType::Noun},
-      /*  8 */ {Value::NewScalar("apply"), InstructionType::Noun},
-      /*  9 */ {Value::NewScalar("pack"), InstructionType::Verb},
-      /* 10 */ {Value::NewScalar("apply"), InstructionType::Verb},
+      /*  4 */ Instruction::Verb(Value::NewMarker()),
+      /*  5 */ Instruction::Noun(Value::NewScalar("5")),
+      /*  6 */ Instruction::Noun(Value::NewScalar("7")),
+      /*  7 */ Instruction::Noun(Value::NewScalar("add")),
+      /*  8 */ Instruction::Noun(Value::NewScalar("apply")),
+      /*  9 */ Instruction::Verb(Value::NewScalar("pack")),
+      /* 10 */ Instruction::Verb(Value::NewScalar("apply")),
 
-      /* 16 */ {Value::NewScalar("add"), InstructionType::Noun},
-      /* 17 */ {Value::NewScalar("plus"), InstructionType::Noun},
-      /* 18 */ {Value::NewScalar("set"), InstructionType::Verb},
-      /* 19 */ {Value::NewScalar("11"), InstructionType::Noun},
-      /* 20 */ {Value::NewScalar("13"), InstructionType::Noun},
-      /* 21 */ {Value::NewScalar("plus"), InstructionType::Verb},
+      /* 16 */ Instruction::Noun(Value::NewScalar("add")),
+      /* 17 */ Instruction::Noun(Value::NewScalar("plus")),
+      /* 18 */ Instruction::Verb(Value::NewScalar("set")),
+      /* 19 */ Instruction::Noun(Value::NewScalar("11")),
+      /* 20 */ Instruction::Noun(Value::NewScalar("13")),
+      /* 21 */ Instruction::Verb(Value::NewScalar("plus")),
 
-      /* 22 */ {Value::NewScalar("loop1"), InstructionType::Noun},
-      /* 23 */ {Value::NewScalar("loop2"), InstructionType::Noun},
-      /* 24 */ {Value::NewScalar("set"), InstructionType::Verb},
-      /* 25 */ {Value::NewScalar("loop2"), InstructionType::Noun},
-      /* 26 */ {Value::NewScalar("loop1"), InstructionType::Noun},
-      /* 27 */ {Value::NewScalar("set"), InstructionType::Verb},
-      /* 28 */ {Value::NewScalar("loop1"), InstructionType::Verb},
-      /* 29 */ {Value::NewScalar("loop2"), InstructionType::Verb},
+      /* 22 */ Instruction::Noun(Value::NewScalar("loop1")),
+      /* 23 */ Instruction::Noun(Value::NewScalar("loop2")),
+      /* 24 */ Instruction::Verb(Value::NewScalar("set")),
+      /* 25 */ Instruction::Noun(Value::NewScalar("loop2")),
+      /* 26 */ Instruction::Noun(Value::NewScalar("loop1")),
+      /* 27 */ Instruction::Verb(Value::NewScalar("set")),
+      /* 28 */ Instruction::Verb(Value::NewScalar("loop1")),
+      /* 29 */ Instruction::Verb(Value::NewScalar("loop2")),
 
-      /* 30 */ {Value::NewScalar("inf"), InstructionType::Noun},
-      /* 31 */ {Value::NewScalar("drop"), InstructionType::Verb},
+      /* 30 */ Instruction::Noun(Value::NewScalar("inf")),
+      /* 31 */ Instruction::Verb(Value::NewScalar("drop")),
 
-      /* 32 */ {Value::NewScalar("alt_marker"), InstructionType::Noun},
-      /* 33 */ {Value::NewScalar("set"), InstructionType::Verb},
+      /* 32 */ Instruction::Noun(Value::NewScalar("alt_marker")),
+      /* 33 */ Instruction::Verb(Value::NewScalar("set")),
 
       // {23,29,{{add,apply},apply},apply},x,set!,x!
-      /* 34 */ {Value::NewMarker(), InstructionType::Verb},
-      /* 35 */ {Value::NewScalar("23"), InstructionType::Noun},
-      /* 36 */ {Value::NewScalar("29"), InstructionType::Noun},
-      /* 37 */ {Value::NewMarker(), InstructionType::Verb},
-      /* 38 */ {Value::NewScalar("alt_marker"), InstructionType::Verb},
-      /* 39 */ {Value::NewScalar("add"), InstructionType::Noun},
-      /* 40 */ {Value::NewScalar("apply"), InstructionType::Noun},
-      /* 41 */ {Value::NewScalar("pack"), InstructionType::Verb},
-      /* 42 */ {Value::NewScalar("apply"), InstructionType::Noun},
-      /* 43 */ {Value::NewScalar("pack"), InstructionType::Verb},
-      /* 44 */ {Value::NewScalar("apply"), InstructionType::Noun},
-      /* 45 */ {Value::NewScalar("pack"), InstructionType::Verb},
+      /* 34 */ Instruction::Verb(Value::NewMarker()),
+      /* 35 */ Instruction::Noun(Value::NewScalar("23")),
+      /* 36 */ Instruction::Noun(Value::NewScalar("29")),
+      /* 37 */ Instruction::Verb(Value::NewMarker()),
+      /* 38 */ Instruction::Verb(Value::NewScalar("alt_marker")),
+      /* 39 */ Instruction::Noun(Value::NewScalar("add")),
+      /* 40 */ Instruction::Noun(Value::NewScalar("apply")),
+      /* 41 */ Instruction::Verb(Value::NewScalar("pack")),
+      /* 42 */ Instruction::Noun(Value::NewScalar("apply")),
+      /* 43 */ Instruction::Verb(Value::NewScalar("pack")),
+      /* 44 */ Instruction::Noun(Value::NewScalar("apply")),
+      /* 45 */ Instruction::Verb(Value::NewScalar("pack")),
 
-      /* 46 */ {Value::NewScalar("x"), InstructionType::Noun},
-      /* 47 */ {Value::NewScalar("set"), InstructionType::Verb},
+      /* 46 */ Instruction::Noun(Value::NewScalar("x")),
+      /* 47 */ Instruction::Verb(Value::NewScalar("set")),
 
-      /* 48 */ {Value::NewScalar("x"), InstructionType::Verb},
+      /* 48 */ Instruction::Verb(Value::NewScalar("x")),
 
-      /* 58 */ {Value::NewScalar("inf"), InstructionType::Noun},
-      /* 59 */ {Value::NewScalar("drop"), InstructionType::Verb},
-      /* 60 */ {Value::NewScalar("0"), InstructionType::Noun},
-      /* 61 */ {Value::NewScalar("ignored"), InstructionType::Noun},
-      /* 62 */ {Value::NewMarker(), InstructionType::Verb},
-      /* 63 */ {Value::NewScalar("31"), InstructionType::Noun},
-      /* 64 */ {Value::NewScalar("37"), InstructionType::Noun},
-      /* 65 */ {Value::NewScalar("add"), InstructionType::Noun},
-      /* 66 */ {Value::NewScalar("apply"), InstructionType::Noun},
-      /* 67 */ {Value::NewScalar("pack"), InstructionType::Verb},
-      /* 68 */ {Value::NewScalar("if-else-apply"), InstructionType::Verb},
+      /* 58 */ Instruction::Noun(Value::NewScalar("inf")),
+      /* 59 */ Instruction::Verb(Value::NewScalar("drop")),
+      /* 60 */ Instruction::Noun(Value::NewScalar("0")),
+      /* 61 */ Instruction::Noun(Value::NewScalar("ignored")),
+      /* 62 */ Instruction::Verb(Value::NewMarker()),
+      /* 63 */ Instruction::Noun(Value::NewScalar("31")),
+      /* 64 */ Instruction::Noun(Value::NewScalar("37")),
+      /* 65 */ Instruction::Noun(Value::NewScalar("add")),
+      /* 66 */ Instruction::Noun(Value::NewScalar("apply")),
+      /* 67 */ Instruction::Verb(Value::NewScalar("pack")),
+      /* 68 */ Instruction::Verb(Value::NewScalar("if-else-apply")),
    };
    std::reverse(env.instructions.begin(), env.instructions.end());
 
@@ -2337,11 +2390,9 @@ static void TestStep()
    assert(TraceStep(&env, "0,ignored,{31,37,add,apply}"));
    assert(CheckInstructions(&env, "if-else-apply!,..."));
    assert(TraceStep(&env, ""));
-   assert(CheckInstructions(&env, "{31,37,add,apply}!,..."));
+   assert(CheckInstructions(&env, "31,37,add,apply!,..."));
    assert(env.steps == 68);
 
-   assert(TraceStep(&env, ""));
-   assert(CheckInstructions(&env, "31,37,add,apply!,..."));
    assert(TraceStep(&env, "31"));
    assert(TraceStep(&env, "31,37"));
    assert(TraceStep(&env, "31,37,add"));
@@ -2349,7 +2400,7 @@ static void TestStep()
    assert(TraceStep(&env, "31,37"));
    assert(CheckInstructions(&env, "add!,..."));
    assert(TraceStep(&env, "68"));
-   assert(env.steps == 74);
+   assert(env.steps == 73);
 }
 
 static bool TracePreviewStep(Env *env,
@@ -2407,48 +2458,48 @@ static void TestPreviewStep()
    // order for convenience, so we will reverse the list before running.
    env.instructions =
    {
-      /*  1 */ {Value::NewScalar("loop1"), InstructionType::Noun},
-      /*  2 */ {Value::NewScalar("loop2"), InstructionType::Noun},
-      /*  3 */ {Value::NewScalar("set"), InstructionType::Verb},
-      /*  4 */ {Value::NewScalar("loop2"), InstructionType::Noun},
-      /*  5 */ {Value::NewScalar("loop1"), InstructionType::Noun},
-      /*  6 */ {Value::NewScalar("set"), InstructionType::Verb},
-      /*  7 */ {Value::NewScalar("loop1"), InstructionType::Verb},
-      /*  8 */ {Value::NewScalar("inf"), InstructionType::Noun},
-      /*  9 */ {Value::NewScalar("drop"), InstructionType::Verb},
+      /*  1 */ Instruction::Noun(Value::NewScalar("loop1")),
+      /*  2 */ Instruction::Noun(Value::NewScalar("loop2")),
+      /*  3 */ Instruction::Verb(Value::NewScalar("set")),
+      /*  4 */ Instruction::Noun(Value::NewScalar("loop2")),
+      /*  5 */ Instruction::Noun(Value::NewScalar("loop1")),
+      /*  6 */ Instruction::Verb(Value::NewScalar("set")),
+      /*  7 */ Instruction::Verb(Value::NewScalar("loop1")),
+      /*  8 */ Instruction::Noun(Value::NewScalar("inf")),
+      /*  9 */ Instruction::Verb(Value::NewScalar("drop")),
 
-      /* 10 */ {Value::NewScalar("set"), InstructionType::Noun},
-      /* 11 */ {Value::NewScalar("alternative_set"), InstructionType::Noun},
-      /* 12 */ {Value::NewScalar("set"), InstructionType::Verb},
-      /* 13 */ {Value::NewScalar("value"), InstructionType::Noun},
-      /* 14 */ {Value::NewScalar("key"), InstructionType::Noun},
-      /* 15 */ {Value::NewScalar("alternative_set"), InstructionType::Verb},
+      /* 10 */ Instruction::Noun(Value::NewScalar("set")),
+      /* 11 */ Instruction::Noun(Value::NewScalar("alternative_set")),
+      /* 12 */ Instruction::Verb(Value::NewScalar("set")),
+      /* 13 */ Instruction::Noun(Value::NewScalar("value")),
+      /* 14 */ Instruction::Noun(Value::NewScalar("key")),
+      /* 15 */ Instruction::Verb(Value::NewScalar("alternative_set")),
 
-      /* 16 */ {Value::NewMarker(), InstructionType::Noun},
-      /* 17 */ {Value::NewScalar("marker_alias"), InstructionType::Verb},
-      /* 18 */ {Value::NewScalar("set"), InstructionType::Verb},
-      /* 19 */ {Value::NewScalar("marker_alias"), InstructionType::Verb},
-      /* 20 */ {Value::NewScalar("key"), InstructionType::Noun},
-      /* 21 */ {Value::NewScalar("key"), InstructionType::Verb},
-      /* 22 */ {Value::NewScalar("pack"), InstructionType::Verb},
-      /* 23 */ {Value::NewMarker(), InstructionType::Verb},
+      /* 16 */ Instruction::Noun(Value::NewMarker()),
+      /* 17 */ Instruction::Verb(Value::NewScalar("marker_alias")),
+      /* 18 */ Instruction::Verb(Value::NewScalar("set")),
+      /* 19 */ Instruction::Verb(Value::NewScalar("marker_alias")),
+      /* 20 */ Instruction::Noun(Value::NewScalar("key")),
+      /* 21 */ Instruction::Verb(Value::NewScalar("key")),
+      /* 22 */ Instruction::Verb(Value::NewScalar("pack")),
+      /* 23 */ Instruction::Verb(Value::NewMarker()),
 
-      /* 24 */ {Value::NewScalar("inf"), InstructionType::Noun},
-      /* 25 */ {Value::NewScalar("drop"), InstructionType::Verb},
-      /* 26 */ {Value::NewScalar("1"), InstructionType::Noun},
-      /* 27 */ {Value::NewScalar("2"), InstructionType::Noun},
-      /* 28 */ {Value::NewScalar("set"), InstructionType::Verb},
-      /* 29 */ {Value::NewScalar("2"), InstructionType::Noun},
-      /* 30 */ {Value::NewScalar("apply"), InstructionType::Verb},
-      /* 32 */ {Value::NewScalar("2"), InstructionType::Verb},
+      /* 24 */ Instruction::Noun(Value::NewScalar("inf")),
+      /* 25 */ Instruction::Verb(Value::NewScalar("drop")),
+      /* 26 */ Instruction::Noun(Value::NewScalar("1")),
+      /* 27 */ Instruction::Noun(Value::NewScalar("2")),
+      /* 28 */ Instruction::Verb(Value::NewScalar("set")),
+      /* 29 */ Instruction::Noun(Value::NewScalar("2")),
+      /* 30 */ Instruction::Verb(Value::NewScalar("apply")),
+      /* 32 */ Instruction::Verb(Value::NewScalar("2")),
 
-      /* 33 */ {Value::NewScalar("3"), InstructionType::Noun},
-      /* 34 */ {Value::NewScalar("apply"), InstructionType::Verb},
-      /* 36 */ {Value::NewScalar("3"), InstructionType::Verb},
+      /* 33 */ Instruction::Noun(Value::NewScalar("3")),
+      /* 34 */ Instruction::Verb(Value::NewScalar("apply")),
+      /* 36 */ Instruction::Verb(Value::NewScalar("3")),
 
-      /* 36 */ {Value::NewScalar("2"), InstructionType::Noun},
-      /* 37 */ {Value::NewScalar("2"), InstructionType::Verb},
-      /* 38 */ {Value::NewScalar("add"), InstructionType::Verb},
+      /* 36 */ Instruction::Noun(Value::NewScalar("2")),
+      /* 37 */ Instruction::Verb(Value::NewScalar("2")),
+      /* 38 */ Instruction::Verb(Value::NewScalar("add")),
    };
    std::reverse(env.instructions.begin(), env.instructions.end());
 
@@ -2502,6 +2553,152 @@ static void TestPreviewStep()
    assert(TracePreviewStep(&env, &output_stream, "1,1,3,3,2,1", "[2]->[1]"));
    assert(TracePreviewStep(&env, &output_stream, "1,1,3,3,3", "=[3]"));
    assert(env.steps == 39);
+}
+
+static void TestNestedFunctions()
+{
+   std::istringstream input_stream("");
+   std::ostringstream output_stream;
+   Env env(&input_stream, &output_stream);
+   env.builtins =
+   {
+      {"begin", Builtin::Marker},
+      {"end", Builtin::ListPack},
+      {"apply", Builtin::Apply},
+      {"set", Builtin::DictionarySet},
+   };
+
+   // Initialize list of instructions to run.  This is defined in execution
+   // order for convenience, so we will reverse the list before running.
+   env.instructions =
+   {
+      /*  1 */ Instruction::Verb(Value::NewScalar("begin")),
+      /*  2 */ Instruction::Verb(Value::NewScalar("end")),
+      /*  3 */ Instruction::Noun(Value::NewScalar("f0")),
+      /*  4 */ Instruction::Verb(Value::NewScalar("set")),
+
+      /*  5 */ Instruction::Verb(Value::NewScalar("begin")),
+      /*  6 */ Instruction::Noun(Value::NewScalar("A")),
+      /*  7 */ Instruction::Verb(Value::NewScalar("end")),
+      /*  8 */ Instruction::Noun(Value::NewScalar("f1")),
+      /*  9 */ Instruction::Verb(Value::NewScalar("set")),
+
+      /* 10 */ Instruction::Verb(Value::NewScalar("begin")),
+      /* 11 */ Instruction::Noun(Value::NewScalar("B")),
+      /* 12 */ Instruction::Noun(Value::NewScalar("C")),
+      /* 13 */ Instruction::Verb(Value::NewScalar("end")),
+      /* 14 */ Instruction::Noun(Value::NewScalar("f2")),
+      /* 15 */ Instruction::Verb(Value::NewScalar("set")),
+
+      /* 16 */ Instruction::Verb(Value::NewScalar("begin")),
+      /* 17 */ Instruction::Noun(Value::NewScalar("f0")),
+      /* 18 */ Instruction::Noun(Value::NewScalar("apply")),
+      /* 19 */ Instruction::Verb(Value::NewScalar("end")),
+      /* 20 */ Instruction::Noun(Value::NewScalar("f3")),
+      /* 21 */ Instruction::Verb(Value::NewScalar("set")),
+
+      /* 22 */ Instruction::Verb(Value::NewScalar("begin")),
+      /* 23 */ Instruction::Noun(Value::NewScalar("f1")),
+      /* 24 */ Instruction::Noun(Value::NewScalar("apply")),
+      /* 25 */ Instruction::Noun(Value::NewScalar("f2")),
+      /* 26 */ Instruction::Noun(Value::NewScalar("apply")),
+      /* 27 */ Instruction::Verb(Value::NewScalar("end")),
+      /* 28 */ Instruction::Noun(Value::NewScalar("f4")),
+      /* 29 */ Instruction::Verb(Value::NewScalar("set")),
+
+      /* 30 */ Instruction::Verb(Value::NewScalar("begin")),
+      /* 31 */ Instruction::Noun(Value::NewScalar("f0")),
+      /* 32 */ Instruction::Noun(Value::NewScalar("apply")),
+      /* 33 */ Instruction::Noun(Value::NewScalar("f1")),
+      /* 34 */ Instruction::Noun(Value::NewScalar("apply")),
+      /* 35 */ Instruction::Noun(Value::NewScalar("f2")),
+      /* 36 */ Instruction::Noun(Value::NewScalar("apply")),
+      /* 37 */ Instruction::Noun(Value::NewScalar("f3")),
+      /* 38 */ Instruction::Noun(Value::NewScalar("apply")),
+      /* 39 */ Instruction::Noun(Value::NewScalar("f4")),
+      /* 40 */ Instruction::Noun(Value::NewScalar("apply")),
+      /* 41 */ Instruction::Verb(Value::NewScalar("end")),
+      /* 42 */ Instruction::Noun(Value::NewScalar("f5")),
+      /* 43 */ Instruction::Verb(Value::NewScalar("set")),
+
+      /* 44 */ Instruction::Noun(Value::NewScalar("f5")),
+      /* 45 */ Instruction::Noun(Value::NewScalar("f6")),
+      /* 46 */ Instruction::Verb(Value::NewScalar("set")),
+
+      /* 47 */ Instruction::Verb(Value::NewScalar("f6")),
+   };
+   std::reverse(env.instructions.begin(), env.instructions.end());
+
+   for(int i = 0; i < 45; i++)
+      Step(&env);
+   assert(TracePreviewStep(&env, &output_stream, "", ""));
+   assert(CheckInstructions(&env, "f6!"));
+   assert(env.steps == 46);
+
+   // Expected trace substrings.
+   static constexpr const std::string_view kNoun = "  ";
+   static constexpr const std::string_view kVerb = "* ";
+
+   assert(TracePreviewStep(&env, &output_stream, "", kVerb));
+   assert(CheckInstructions(
+      &env, "f0,apply!,f1,apply!,f2,apply!,f3,apply!,f4,apply!"));
+
+   assert(TracePreviewStep(&env, &output_stream, "f0", kNoun));
+   assert(TracePreviewStep(&env, &output_stream, "", kVerb));
+   assert(CheckInstructions(&env, "f0!,f1,..."));
+   assert(TracePreviewStep(&env, &output_stream, "", kVerb));
+   assert(CheckInstructions(&env, "f1,apply!,f2,apply!,f3,apply!,f4,apply!"));
+
+   assert(TracePreviewStep(&env, &output_stream, "f1", kNoun));
+   assert(TracePreviewStep(&env, &output_stream, "", kVerb));
+   assert(CheckInstructions(&env, "f1!,f2,..."));
+   assert(TracePreviewStep(&env, &output_stream, "", kVerb));
+   assert(CheckInstructions(&env, "A,f2,..."));
+   assert(TracePreviewStep(&env, &output_stream, "A", kNoun));
+   assert(CheckInstructions(&env, "f2,apply!,f3,apply!,f4,apply!"));
+
+   assert(TracePreviewStep(&env, &output_stream, "A,f2", kNoun));
+   assert(TracePreviewStep(&env, &output_stream, "A", kVerb));
+   assert(CheckInstructions(&env, "f2!,f3,..."));
+   assert(TracePreviewStep(&env, &output_stream, "A", kVerb));
+   assert(CheckInstructions(&env, "B,C,f3,..."));
+   assert(TracePreviewStep(&env, &output_stream, "A,B", kNoun));
+   assert(TracePreviewStep(&env, &output_stream, "A,B,C", kNoun));
+   assert(CheckInstructions(&env, "f3,apply!,f4,apply!"));
+
+   assert(TracePreviewStep(&env, &output_stream, "A,B,C,f3", kNoun));
+   assert(TracePreviewStep(&env, &output_stream, "A,B,C", kVerb));
+   assert(CheckInstructions(&env, "f3!,f4,..."));
+   assert(TracePreviewStep(&env, &output_stream, "A,B,C", kVerb));
+   assert(CheckInstructions(&env, "f0,apply!,f4,..."));
+   assert(TracePreviewStep(&env, &output_stream, "A,B,C,f0", kNoun));
+   assert(TracePreviewStep(&env, &output_stream, "A,B,C", kVerb));
+   assert(CheckInstructions(&env, "f0!,f4,..."));
+   assert(TracePreviewStep(&env, &output_stream, "A,B,C", kVerb));
+   assert(CheckInstructions(&env, "f4,apply!"));
+
+   assert(TracePreviewStep(&env, &output_stream, "A,B,C,f4", kNoun));
+   assert(TracePreviewStep(&env, &output_stream, "A,B,C", kVerb));
+   assert(CheckInstructions(&env, "f4!"));
+   assert(TracePreviewStep(&env, &output_stream, "A,B,C", kVerb));
+   assert(CheckInstructions(&env, "f1,apply!,f2,apply!"));
+
+   assert(TracePreviewStep(&env, &output_stream, "A,B,C,f1", kNoun));
+   assert(TracePreviewStep(&env, &output_stream, "A,B,C", kVerb));
+   assert(CheckInstructions(&env, "f1!,f2,apply!"));
+   assert(TracePreviewStep(&env, &output_stream, "A,B,C", kVerb));
+   assert(CheckInstructions(&env, "A,f2,apply!"));
+   assert(TracePreviewStep(&env, &output_stream, "A,B,C,A", kNoun));
+   assert(CheckInstructions(&env, "f2,apply!"));
+
+   assert(TracePreviewStep(&env, &output_stream, "A,B,C,A,f2", kNoun));
+   assert(TracePreviewStep(&env, &output_stream, "A,B,C,A", kVerb));
+   assert(CheckInstructions(&env, "f2!"));
+   assert(TracePreviewStep(&env, &output_stream, "A,B,C,A", kVerb));
+   assert(CheckInstructions(&env, "B,C"));
+   assert(TracePreviewStep(&env, &output_stream, "A,B,C,A,B", kNoun));
+   assert(TracePreviewStep(&env, &output_stream, "A,B,C,A,B,C", kNoun));
+   assert(CheckInstructions(&env, ""));
 }
 
 }  // namespace
@@ -2579,5 +2776,6 @@ int main()
    stutter::TestDebugValue();
    stutter::TestStep();
    stutter::TestPreviewStep();
+   stutter::TestNestedFunctions();
    return 0;
 }

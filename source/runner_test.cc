@@ -502,6 +502,10 @@ static void TestFluentSamplePrograms()
       {"true T )! false F )! 0 T F ?!!", "false"},
       {"1 {! true }! {! false }! ?!!", "true"},
       {"0 {! true }! {! false }! ?!!", "false"},
+      {"1 {! }! {! false }! ?!!", ""},
+      {"1 ` {! false }! ?!!", ""},
+      {"0 {! true }! {! }! ?!!", ""},
+      {"0 {! true }! ` ?!!", ""},
       {"applied x )!    !    a )! {! x a }! !!", "applied"},
       {"applied x )! {! ! }! a )! {! x a }! !!", "xa"},
    };

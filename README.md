@@ -668,7 +668,7 @@ Execution follows these steps:
 2. Any noun from instruction stream are pushed onto the stack.
 3. The dictionary is consulted to translate verbs:
    + Verbs that recursively translates to a builtin are executed following the builtin implementation, consuming tokens from the stack as arguments and pushing results back onto the stack.
-   + Verbs that recursively translates to a list causes the list content to be prepended to the instruction stream.  Any list element that recursively translates to `!` will be added as verbs, everything else will be added as nouns.
+   + Verbs that recursively translates to a list causes the list content to be prepended to the instruction stream.  Any list element that recursively translates to `!` will be added as verbs, everything else will be added as nouns.[^10]
    + Verbs that don't translate to anything will be interpreted as nouns, and be pushed onto the stack.  This include verbs that translates to some kind of definition loop.
 4. Steps 1-3 are repeated until instruction stream is empty and all inputs are parsed.
 5. Anything remaining on the stack are printed to stdout, from bottom to top.
@@ -685,7 +685,7 @@ The types arise from how the values are created: Nouns from input program start 
 
 Scalars can be interpreted as text or number depending on context.  For numbers, Stutter supports three types of numeric values:
 
-+ **Rationals**, e.g. `1/3`.  Integers are just special cases of rationals with denominators of `1`.  Floating point numbers are shorthands for writing rationals whose denominator is a power of 10, so `0.3e-2` will be represented internally as `3/1000`.[^10]  If a function expects integers and got a rational, the rational will be interpreted as integer by truncating toward zero.
++ **Rationals**, e.g. `1/3`.  Integers are just special cases of rationals with denominators of `1`.  Floating point numbers are shorthands for writing rationals whose denominator is a power of 10, so `0.3e-2` will be represented internally as `3/1000`.[^11]  If a function expects integers and got a rational, the rational will be interpreted as integer by truncating toward zero.
 + **Infinities**, either `Infinity` or `-Infinity`.  `1/0` will evaluate to `Infinity` as opposed to any kind of error.
 + **Not-a-number**, also known as `NaN`.  Numeric errors such as `0/0` will evaluate to `NaN`, and further numeric operations involving `NaN` will typically result in `NaN`.  Trying to convert strings or lists that don't look like rationals or infinities will also be represented as `NaN`.
 
@@ -823,7 +823,7 @@ Everything is completely written by one human, including all code, tests, docume
     1010"""$~$~$~
     ```
 
-    Given a function for doing eager output, having lazy output feature seems unnecessary, but this feature means Stutter is more likely to print something when given random input.[^11]
+    Given a function for doing eager output, having lazy output feature seems unnecessary, but this feature means Stutter is more likely to print something when given random input.[^12]
 
 [^4]: Because Stutter matches all repetition, comments containing duplicate letters may cause unexpected values to be pushed to the stack.  This includes some less obvious repetitions such as "is+space" in `this is a comment`.  The easiest way to catch unexpected repetition would be to run Stutter in syntax color mode (see `--color` option under [running the interpreter](#running-the-interpreter)).
 
@@ -851,6 +851,17 @@ Everything is completely written by one human, including all code, tests, docume
 
 [^9]: Sufficiently large here means exactly 136279841, which means you can use Stutter to compute the 52nd Mersenne prime by left shifting `1` by `136279841` and subtract `1` from that.  If there are more primes after that, you can still get those by doing some multiplications.  The motivation for setting an upper bound is to avoid accidentally eating up all memory via left shifts, and the relatively generous limit of 136279841 is for the 52nd Mersenne prime.
 
-[^10]: Scientific notation up to `1e41024320` will be parsed as finite numbers.  Any exponent larger than 41024320 will cause the number to be parsed as infinity.  Similar to the previous footnote, the specific limit of 41024320 is due to the 52nd Mersenne prime.
+[^10]: The sequence of when list elements are converted into verbs is unspecified.  Current implementation does it just in time as each list element is processed, while current wording may sound like all verbs are converted ahead of time when the list as a whole is applied.  The difference is observable with a program that changes the apply function in a list that is currently being executed:
 
-[^11]: Having automatic output does add the problem where users need to cleanup the stack if they want to ensure that there are no unexpected output left at the end.  This is usually accomplished by dropping everything from the stack at the end of the program with something like `infinf@>@>@>`.
+    ```
+    {{{
+    {{{!!}}}^^!!aa))!!
+    1122++aa
+    }}}!!!
+    ```
+
+The above evaluates to `3` in current implementation.  That said, we don't want to commit to it because a future optimization might prefer to convert all verbs ahead of time.  So for compatibility, either don't touch the apply function, or add all the aliases to apply function at the beginning of the program, outside of any lists that might reference those aliases.
+
+[^11]: Scientific notation up to `1e41024320` will be parsed as finite numbers.  Any exponent larger than 41024320 will cause the number to be parsed as infinity.  Similar to the previous footnote, the specific limit of 41024320 is due to the 52nd Mersenne prime.
+
+[^12]: Having automatic output does add the problem where users need to cleanup the stack if they want to ensure that there are no unexpected output left at the end.  This is usually accomplished by dropping everything from the stack at the end of the program with something like `infinf@>@>@>`.

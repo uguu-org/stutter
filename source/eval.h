@@ -12,8 +12,40 @@
 namespace stutter {
 
 // A single item on the instruction stack.
-enum class InstructionType { Noun, Verb };
-using Instruction = std::pair<RefValue, InstructionType>;
+struct Instruction
+{
+   // Create instructions.
+   static Instruction Noun(RefValue v) { return Instruction{v, -1}; }
+   static Instruction Verb(RefValue v) { return Instruction{v, 0}; }
+
+   // Syntactic sugar.
+   inline bool IsNoun() const { return index < 0; }
+
+   // Instruction token.
+   RefValue value;
+
+   // If negative, the instruction is a noun.
+   //
+   // If zero or positive, the instruction is a verb.  Furthermore, if
+   // "value" is a list type, this is index into that list.
+   //
+   // When a nonempty list is applied, the list value is pushed onto the
+   // instruction stack, and this index is set to zero.  Subsequent steps
+   // causes this index to be incremented until all list elements have been
+   // processed, and the list value is popped off of the instruction stack.
+   //
+   // What we used to do before is to expand all the list elements and push
+   // them one by one on to the instruction stack and then remove the
+   // elements one by one.  Current scheme with the index does roughly the
+   // same thing, but without the extra cost of expanding list elements.
+   // This leads to a speedup of about 5% on Mandelbrot set.
+   //
+   // There is one observable difference in that the old behavior translates
+   // all verbs ahead of time, while the new behavior translates verbs just
+   // in time.  A function can detect if the translation is eager or lazy by
+   // redefining the apply function inside the list.
+   int index;
+};
 
 // Evaluation environment.
 struct Env
@@ -63,6 +95,9 @@ struct Env
    // Last completed builtin.  This is populated by PreviewStep when tracing
    // is enabled.
    Builtin last_function = Builtin::NoOp;
+
+   // Check if a scalar name recursively translates to the apply function.
+   bool IsApply(const std::string &name);
 
    // Syntactic sugar.
    Builtin LookupBuiltin(std::string_view key) const
