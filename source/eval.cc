@@ -76,17 +76,16 @@ static void ApplyList(Env *env, RefValue operand)
 // verbs when the list is applied as a function.
 static void Apply(Env *env)
 {
-   RefValue operand = env->stack.Pop();
-   switch( operand->type() )
+   switch( env->stack.Type(0) )
    {
       case Value::Type::Empty:
       case Value::Type::Scalar:
          env->instructions.push_back(std::make_pair(
-            operand, InstructionType::Verb));
+            env->stack.Pop(), InstructionType::Verb));
          return;
 
       case Value::Type::List:
-         ApplyList(env, operand);
+         ApplyList(env, env->stack.Pop());
          return;
 
       case Value::Type::Marker:

@@ -424,7 +424,7 @@ static void TestApply()
                  assert(CheckInstructions(env, ""));
               })
            );
-   TEST_OP(Apply, "marker", "",
+   TEST_OP(Apply, "marker", "marker",
            TestOptions()
               .post_test([](Env *env)
               {
