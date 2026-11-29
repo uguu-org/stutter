@@ -305,9 +305,11 @@ static void ListAppend(Env *env)
    //
    // We don't do the same optimization for strings because it's a
    // mess to deal with the automatic conversion to and from numbers.
-   if( env->stack.mutable_stack()->back().use_count() == 1 )
+   if( RefValue &value = env->stack.mutable_stack()->back();
+       value.use_count() == 1 )
    {
-      ListAppendInPlace(env->stack.mutable_stack()->back()->mutable_list(), b);
+      value->ClearText();
+      ListAppendInPlace(value->mutable_list(), b);
       return;
    }
 
@@ -362,6 +364,7 @@ RefValue SeqTypeList::Head(RefValue &value, int size)
    // Modify list in-place if value is unique.
    if( value.use_count() == 1 )
    {
+      value->ClearText();
       value->mutable_list()->resize(size);
       return value;
    }
@@ -378,6 +381,7 @@ RefValue SeqTypeList::Tail(RefValue &value, int size)
    // Modify list in-place if value is unique.
    if( value.use_count() == 1 )
    {
+      value->ClearText();
       RefValueList *l = value->mutable_list();
       l->erase(l->begin(), l->begin() + (l->size() - size));
       return value;
@@ -616,6 +620,7 @@ static void ListReverse(Env *env)
    // Modify list in-place if value is unique.
    if( value.use_count() == 1 )
    {
+      value->ClearText();
       RefValueList *l = value->mutable_list();
       std::reverse(l->begin(), l->end());
       return;

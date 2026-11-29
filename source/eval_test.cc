@@ -2701,6 +2701,190 @@ static void TestNestedFunctions()
    assert(CheckInstructions(&env, ""));
 }
 
+static void TestListToString()
+{
+   std::istringstream input_stream("");
+   std::ostringstream output_stream;
+   Env env(&input_stream, &output_stream);
+   env.builtins =
+   {
+      {"begin", Builtin::Marker},
+      {"end", Builtin::ListPack},
+      {"append", Builtin::SeqAppend},
+      {"get", Builtin::StackGet},
+      {"roll", Builtin::StackRoll},
+      {"drop", Builtin::StackDrop},
+      {"pop", Builtin::StackPop},
+      {"head", Builtin::SeqHead},
+      {"tail", Builtin::SeqTail},
+      {"sub", Builtin::SeqSub},
+      {"chop", Builtin::SeqChop},
+      {"rev", Builtin::SeqReverse},
+   };
+
+   env.instructions =
+   {
+      Instruction::Noun(Value::NewScalar("A=")),
+      Instruction::Verb(Value::NewScalar("begin")),
+      Instruction::Verb(Value::NewScalar("end")),
+      Instruction::Verb(Value::NewScalar("append")),
+
+      Instruction::Noun(Value::NewScalar("B=")),
+      Instruction::Verb(Value::NewScalar("begin")),
+      Instruction::Noun(Value::NewScalar("1")),
+      Instruction::Noun(Value::NewScalar("2")),
+      Instruction::Verb(Value::NewScalar("end")),
+      Instruction::Verb(Value::NewScalar("append")),
+
+      Instruction::Noun(Value::NewScalar("D=")),
+      Instruction::Verb(Value::NewScalar("begin")),
+      Instruction::Noun(Value::NewScalar("1")),
+      Instruction::Verb(Value::NewScalar("begin")),
+      Instruction::Noun(Value::NewScalar("2")),
+      Instruction::Noun(Value::NewScalar("3")),
+      Instruction::Verb(Value::NewScalar("end")),
+      Instruction::Noun(Value::NewScalar("4")),
+      Instruction::Verb(Value::NewScalar("begin")),
+      Instruction::Noun(Value::NewScalar("5")),
+      Instruction::Noun(Value::NewScalar("6")),
+      Instruction::Verb(Value::NewScalar("begin")),
+      Instruction::Noun(Value::NewScalar("7")),
+      Instruction::Verb(Value::NewScalar("end")),
+      Instruction::Verb(Value::NewScalar("end")),
+      Instruction::Noun(Value::NewScalar("8")),
+      Instruction::Verb(Value::NewScalar("end")),
+
+      Instruction::Noun(Value::NewScalar("C=")),
+      Instruction::Noun(Value::NewScalar("1")),
+      Instruction::Verb(Value::NewScalar("get")),
+      Instruction::Verb(Value::NewScalar("append")),
+
+      Instruction::Noun(Value::NewScalar("3")),
+      Instruction::Noun(Value::NewScalar("1")),
+      Instruction::Verb(Value::NewScalar("roll")),
+      Instruction::Noun(Value::NewScalar("9")),
+      Instruction::Verb(Value::NewScalar("append")),
+      Instruction::Verb(Value::NewScalar("append")),
+   };
+
+   static const char *kSequenceOperations[5] =
+   {
+      "head", "tail", "sub", "chop", "rev"
+   };
+   for(const char *op : kSequenceOperations)
+   {
+      env.instructions.push_back(Instruction::Noun(Value::NewScalar("inf")));
+      env.instructions.push_back(Instruction::Verb(Value::NewScalar("drop")));
+      env.instructions.push_back(Instruction::Noun(Value::NewScalar("E=")));
+      env.instructions.push_back(Instruction::Verb(Value::NewScalar("begin")));
+      env.instructions.push_back(Instruction::Noun(Value::NewScalar("1")));
+      env.instructions.push_back(Instruction::Noun(Value::NewScalar("2")));
+      env.instructions.push_back(Instruction::Noun(Value::NewScalar("3")));
+      env.instructions.push_back(Instruction::Verb(Value::NewScalar("end")));
+      env.instructions.push_back(Instruction::Noun(Value::NewScalar("F=")));
+      env.instructions.push_back(Instruction::Noun(Value::NewScalar("1")));
+      env.instructions.push_back(Instruction::Verb(Value::NewScalar("get")));
+      env.instructions.push_back(Instruction::Verb(Value::NewScalar("append")));
+
+      env.instructions.push_back(Instruction::Verb(Value::NewScalar("pop")));
+      if( std::string_view(op) != "rev" )
+         env.instructions.push_back(Instruction::Noun(Value::NewScalar("1")));
+      env.instructions.push_back(Instruction::Verb(Value::NewScalar(op)));
+      env.instructions.push_back(Instruction::Verb(Value::NewScalar("append")));
+   }
+
+   std::reverse(env.instructions.begin(), env.instructions.end());
+
+   assert(TraceStep(&env, "A="));
+   assert(TraceStep(&env, "A=,marker"));
+   assert(TraceStep(&env, "A=,{}"));
+   assert(TraceStep(&env, "A="));
+
+   assert(TraceStep(&env, "A=,B="));
+   assert(TraceStep(&env, "A=,B=,marker"));
+   assert(TraceStep(&env, "A=,B=,marker,1"));
+   assert(TraceStep(&env, "A=,B=,marker,1,2"));
+   assert(TraceStep(&env, "A=,B=,{1,2}"));
+   assert(TraceStep(&env, "A=,B=12"));
+
+   assert(TraceStep(&env, "A=,B=12,D="));
+   assert(TraceStep(&env, "A=,B=12,D=,marker"));
+   assert(TraceStep(&env, "A=,B=12,D=,marker,1"));
+   assert(TraceStep(&env, "A=,B=12,D=,marker,1,marker"));
+   assert(TraceStep(&env, "A=,B=12,D=,marker,1,marker,2"));
+   assert(TraceStep(&env, "A=,B=12,D=,marker,1,marker,2,3"));
+   assert(TraceStep(&env, "A=,B=12,D=,marker,1,{2,3}"));
+   assert(TraceStep(&env, "A=,B=12,D=,marker,1,{2,3},4"));
+   assert(TraceStep(&env, "A=,B=12,D=,marker,1,{2,3},4,marker"));
+   assert(TraceStep(&env, "A=,B=12,D=,marker,1,{2,3},4,marker,5"));
+   assert(TraceStep(&env, "A=,B=12,D=,marker,1,{2,3},4,marker,5,6"));
+   assert(TraceStep(&env, "A=,B=12,D=,marker,1,{2,3},4,marker,5,6,marker"));
+   assert(TraceStep(&env, "A=,B=12,D=,marker,1,{2,3},4,marker,5,6,marker,7"));
+   assert(TraceStep(&env, "A=,B=12,D=,marker,1,{2,3},4,marker,5,6,{7}"));
+   assert(TraceStep(&env, "A=,B=12,D=,marker,1,{2,3},4,{5,6,{7}}"));
+   assert(TraceStep(&env, "A=,B=12,D=,marker,1,{2,3},4,{5,6,{7}},8"));
+   assert(TraceStep(&env, "A=,B=12,D=,{1,{2,3},4,{5,6,{7}},8}"));
+
+   assert(TraceStep(&env, "A=,B=12,D=,{1,{2,3},4,{5,6,{7}},8},C="));
+   assert(TraceStep(&env, "A=,B=12,D=,{1,{2,3},4,{5,6,{7}},8},C=,1"));
+   assert(TraceStep(&env,
+                    "A=,B=12,D=,{1,{2,3},4,{5,6,{7}},8},"
+                    "C=,{1,{2,3},4,{5,6,{7}},8}"));
+   assert(TraceStep(&env, "A=,B=12,D=,{1,{2,3},4,{5,6,{7}},8},C=12345678"));
+
+   assert(TraceStep(&env, "A=,B=12,D=,{1,{2,3},4,{5,6,{7}},8},C=12345678,3"));
+   assert(TraceStep(&env, "A=,B=12,D=,{1,{2,3},4,{5,6,{7}},8},C=12345678,3,1"));
+   assert(TraceStep(&env, "A=,B=12,C=12345678,D=,{1,{2,3},4,{5,6,{7}},8}"));
+   assert(TraceStep(&env, "A=,B=12,C=12345678,D=,{1,{2,3},4,{5,6,{7}},8},9"));
+   assert(TraceStep(&env, "A=,B=12,C=12345678,D=,{1,{2,3},4,{5,6,{7}},8,9}"));
+   assert(TraceStep(&env, "A=,B=12,C=12345678,D=123456789"));
+
+   auto common_check_steps = [&env]()
+   {
+      assert(TraceStep(&env, ""));
+      assert(TraceStep(&env, "E="));
+      assert(TraceStep(&env, "E=,marker"));
+      assert(TraceStep(&env, "E=,marker,1"));
+      assert(TraceStep(&env, "E=,marker,1,2"));
+      assert(TraceStep(&env, "E=,marker,1,2,3"));
+      assert(TraceStep(&env, "E=,{1,2,3}"));
+      assert(TraceStep(&env, "E=,{1,2,3},F="));
+      assert(TraceStep(&env, "E=,{1,2,3},F=,1"));
+      assert(TraceStep(&env, "E=,{1,2,3},F=,{1,2,3}"));
+      assert(TraceStep(&env, "E=,{1,2,3},F=123"));
+      assert(TraceStep(&env, "E=,{1,2,3}"));
+   };
+
+   assert(TraceStep(&env, "A=,B=12,C=12345678,D=123456789,inf"));
+   common_check_steps();
+   assert(TraceStep(&env, "E=,{1,2,3},1"));
+   assert(TraceStep(&env, "E=,{1}"));
+   assert(TraceStep(&env, "E=1"));
+
+   assert(TraceStep(&env, "E=1,inf"));
+   common_check_steps();
+   assert(TraceStep(&env, "E=,{1,2,3},1"));
+   assert(TraceStep(&env, "E=,{3}"));
+   assert(TraceStep(&env, "E=3"));
+
+   assert(TraceStep(&env, "E=3,inf"));
+   common_check_steps();
+   assert(TraceStep(&env, "E=,{1,2,3},1"));
+   assert(TraceStep(&env, "E=,{2,3}"));
+   assert(TraceStep(&env, "E=23"));
+
+   assert(TraceStep(&env, "E=23,inf"));
+   common_check_steps();
+   assert(TraceStep(&env, "E=,{1,2,3},1"));
+   assert(TraceStep(&env, "E=,{1,2}"));
+   assert(TraceStep(&env, "E=12"));
+
+   assert(TraceStep(&env, "E=12,inf"));
+   common_check_steps();
+   assert(TraceStep(&env, "E=,{3,2,1}"));
+   assert(TraceStep(&env, "E=321"));
+}
+
 }  // namespace
 }  // namespace stutter
 
@@ -2777,5 +2961,6 @@ int main()
    stutter::TestStep();
    stutter::TestPreviewStep();
    stutter::TestNestedFunctions();
+   stutter::TestListToString();
    return 0;
 }

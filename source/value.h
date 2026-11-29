@@ -99,6 +99,16 @@ public:
    // Get number of live values.
    static int GetLiveValueCount() { return live_value_count_; }
 
+   // Reset string representation.
+   //
+   // This is used to reset the text representation of a list when it's
+   // modified-in-place.  Note that this function is not recursive, so
+   // string representations of the contained elements are not reset.
+   // This is fine because the only in-place modifications allowed are
+   // appending or truncating a list, and string representations of
+   // contained elements would remain valid.
+   void ClearText() { text_.clear(); }
+
    // Accessors.
    inline Type type() const { return type_; }
    inline const RefValueList &list() const { return list_; }
