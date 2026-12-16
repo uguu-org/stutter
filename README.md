@@ -862,7 +862,7 @@ Everything is completely written by one human, including all code, tests, docume
     }}}!!!
     ```
 
-The above evaluates to `3` in current implementation.  That said, we don't want to commit to it because a future optimization might prefer to convert all verbs ahead of time.  So for compatibility, either don't touch the apply function, or add all the aliases to apply function at the beginning of the program, outside of any lists that might reference those aliases.
+    The above evaluates to `3` in current implementation.  That said, we don't want to commit to it because a future optimization might prefer to convert all verbs ahead of time.  So for compatibility, either don't touch the apply function, or add all the aliases to apply function at the beginning of the program, outside of any lists that might reference those aliases.
 
 [^11]: Scientific notation up to `1e41024320` will be parsed as finite numbers.  Any exponent larger than 41024320 will cause the number to be parsed as infinity.  Similar to the previous footnote, the specific limit of 41024320 is due to the 52nd Mersenne prime.
 
