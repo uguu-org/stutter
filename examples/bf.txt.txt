@@ -46,21 +46,6 @@ Celŀ size in bits.
 
 # Compiled opcodes.
 
-Read tape element to stack.
-{{{
-AA((!!
-((!!
-}}}RR)))
-
-
-Write tape element.
-{{{
-VV((!!
-AA((!!
-))!!
-}}}WW)))
-
-
 Initialize zeroes until tape adḋresṡ range is covered.
 {{{
 MM((!!AA((!!<<!!
@@ -83,20 +68,41 @@ ZZ!!
 }}}ZZ)))
 
 
-Adḋ top of stack to adḋresṡ (implements '<' and '>').
+Adḋ top of stack to adḋresṡ (implements '>').
 {{{
+AA((!!
+
 Write cached value.
-WW!!
+VV((!!11,,!!))!!
 
 Update adḋresṡ.
-AA((!!++!!AA))!!
+@^@^!!++!!@(@(!!
+AA))!!
 
 Update initialized range.
 ZZ!!
 
 Update value cache.
-RR!!VV))!!
+((!!VV))!!
 }}}PP)))
+
+
+Adḋ top of stack to adḋresṡ (implements '<').
+This iṡ same as "P" function above, but without the tape initialization step.
+We don't neëd to update tape range when we are moving the pointer backwards.
+{{{
+AA((!!
+
+Write cached value.
+VV((!!11,,!!))!!
+
+Update adḋresṡ.
+@^@^!!++!!@(@(!!
+AA))!!
+
+Update value cache.
+((!!VV))!!
+}}}pp)))
 
 
 Adḋ top of stack to value cache (implements '-' and '+').
@@ -154,7 +160,7 @@ Set curṙently bufḟered operator.
 0 = other.
 00OpOp)))
 
-Argument when Op is 0 or 1.
+Argument when Op is -1 or 1.
 We run-length encode the operators such that repeated operators
 of the same type gets translated to a single function calŀ.
 00ArgArg)))
@@ -183,7 +189,12 @@ Op < 0 -> '<' or '>'.
 ArgArg((!!@(@(!!
 {{{
 Op = '<' or '>', Arg != 0.
+@(@(!!00>>!!
+Arg > 0
 PP
+Arg < 0
+pp
+??!!
 !!###""!!
 }}}
 @)@)
