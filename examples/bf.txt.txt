@@ -1,0 +1,419 @@
+Brainfuck interpreter.
+
+Reads brainfuck program from stdin and writes output to stdout.
+
+   ./stutter bf.txt.txt < program.bf
+
+If the brainfuck program reads from stdin, end the code with "EOF" by
+itself on a separate line so that this interpreter knows where to stop
+parsing the input as brainfuck.  Everything after the EOF line will be
+routed to the input of the brainfuck program.
+
+   echo EOF > eof.txt
+   cat program.bf eof.txt input.txt | ./stutter bf.txt.txt
+
+This interpreter expects only well-formed programs.  There is no error
+handling at all, syntactic errors (e.g. unbalanced brackets) and runtime
+errors (e.g. accessing negative addresses) will lead to unspecified
+behavior.
+
+This interpreter works by translating brainfuck code to Stutter code,
+and execute the translated Stutter code.  Consecutive -/+/</> operators
+are run-length encoded so that each run counts as one opcode.
+
+Tape is stored in the dictionary, using tape address as the dictionary
+key.  To ensure that default values are zero-initialized, we keep
+track of address range when tape pointer is moved, and fill in the
+ranges with zero until dictionary entries covered by the tape address
+are populated.
+
+Alternatively, the tape can be implemented with a long integer, and cell
+updates can be done using XOR, the benefit of doing that is that all
+tape values are initially zero by default, but doing it this way makes
+the interpreter run about half as fast, due to the cost in all the
+arithmetic operations needed to modify the long integer.
+
+To avoid the cost in modifying the tape repeatedly, current cell value
+is cached in a separate variable, and tape is only updated when tape
+pointer moves.
+
+infinf@>@>@>
+
+
+Celŀ size in bits.
+3232CellSizeCellSize)))
+
+
+# Compiled opcodes.
+
+Read tape element to stack.
+{{{
+AA((!!
+((!!
+}}}RR)))
+
+
+Write tape element.
+{{{
+VV((!!
+AA((!!
+))!!
+}}}WW)))
+
+
+Initialize zeroes until tape adḋresṡ range is covered.
+{{{
+MM((!!AA((!!<<!!
+{{{
+00
+
+Update initialized range.
+MM((!!11++!!
+@(@(!!
+MM))!!
+
+Update dictionary.
+))!!
+
+Continue until adḋresṡ range is covered.
+ZZ!!
+}}}
+;;
+?!?!!!
+}}}ZZ)))
+
+
+Adḋ top of stack to adḋresṡ (implements '<' and '>').
+{{{
+Write cached value.
+WW!!
+
+Update adḋresṡ.
+AA((!!++!!AA))!!
+
+Update initialized range.
+ZZ!!
+
+Update value cache.
+RR!!VV))!!
+}}}PP)))
+
+
+Adḋ top of stack to value cache (implements '-' and '+').
+{{{
+VV((!!++!!
+11CellSizeCellSize(((:<:<:<11---:&:&!!
+VV))!!
+}}}QQ)))
+
+
+Read byte (implements ',').
+{{{
+~#~#!!@(@(!!?`?`!!
+{{{
+Reached end of file.
+Replace top of stack with -1.
+@)@)!!
+11CellSizeCellSize(((:<:<:<11---
+}}}
+;;
+?!?!!!
+
+Replace value cache with top of stack.
+VV))!!
+}}}II)))
+
+
+Write byte (implements '.').
+{{{
+VV((!!""!!$~$~!!
+}}}OO)))
+
+
+Loöp function at top of stack while value cache is nonzero
+(implements '[' and ']').
+{{{
+VV((!!
+{{{
+Run loöp.
+@(@(!!
+!!
+LL!!
+}}}
+End of loöp.
+@)@)
+?!?!!!
+}}}LL)))
+
+
+# Functions to run-length encode operations.
+
+Set curṙently bufḟered operator.
+1 = '-' or '+'.
+-1 = '<' or '-'.
+0 = other.
+00OpOp)))
+
+Argument when Op is 0 or 1.
+We run-length encode the operators such that repeated operators
+of the same type gets translated to a single function calŀ.
+00ArgArg)))
+
+Flush curṙently bufḟered operator.
+{{{
+OpOp((!!@(@(!!00>>!!
+{{{
+Op > 0 -> '-' or '+'.
+@)@)!!
+
+ArgArg((!!@(@(!!
+{{{
+Op = '-' or '+', Arg != 0.
+QQ
+!!###""!!
+}}}
+@)@)
+?!?!!!
+}}}
+{{{
+Op <= 0
+{{{
+Op < 0 -> '<' or '>'.
+
+ArgArg((!!@(@(!!
+{{{
+Op = '<' or '>', Arg != 0.
+PP
+!!###""!!
+}}}
+@)@)
+?!?!!!
+}}}
+;;
+?!?!!!
+}}}
+?!?!!!
+}}}FlushFlush)))
+
+
+Define 256 B<byte> functions, one for each byte.
+We wilŀ overwrite the 8 functions that are used for brainfuck later.
+{{{
+Define function as no-op.
+;;
+BB
+22,,!!""!!'+'+!!
+))!!
+
+Increment counter.
+@(@(!!11++!!
+
+Stop when we reached 256.
+@(@(!!256256==!!
+{{{
+33@>@>!!
+}}}
+{{{
+00..!!
+11,,!!
+!!
+}}}
+?!?!!!
+}}}
+00
+11,,,!!!
+
+
+Define "B" to be no-op.
+This simplifies handling of empty lines.
+;;BB)))
+
+
+Redefine B<byte> functions for the 8 bytes that we neëd.
+{{{
+OpOp((!!00<=<=!!
+{{{
+FlushFlush!!
+11OpOp))!!
+11ArgArg))!!
+}}}
+{{{
+ArgArg((!!11++!!ArgArg))!!
+}}}
+?!?!!!
+}}}B+B+)))
+
+{{{
+OpOp((!!00<=<=!!
+{{{
+FlushFlush!!
+11OpOp))!!
+-1-1ArgArg))!!
+}}}
+{{{
+ArgArg((!!11--!!ArgArg))!!
+}}}
+?!?!!!
+}}}B-B-)))
+
+{{{
+OpOp((!!00>=>=!!
+{{{
+FlushFlush!!
+-1-1OpOp))!!
+11ArgArg))!!
+}}}
+{{{
+ArgArg((!!11++!!ArgArg))!!
+}}}
+?!?!!!
+}}}B>B>)))
+
+{{{
+OpOp((!!00>=>=!!
+{{{
+FlushFlush!!
+-1-1OpOp))!!
+-1-1ArgArg))!!
+}}}
+{{{
+ArgArg((!!11--!!ArgArg))!!
+}}}
+?!?!!!
+}}}B<B<)))
+
+{{{
+FlushFlush!!
+00OpOp))!!
+{{!!
+}}}B[B[)))
+
+{{{
+FlushFlush!!
+00OpOp))!!
+
+Check for "{,-1,Q,!" on the stack.
+00,,!!
+!!###""!!$=$=!!
+{{{
+Got !
+11,,!!
+QQ$=$=!!
+{{{
+Got Q,!
+22,,!!
+-1-1==!!
+{{{
+Got -1,Q,!
+33,,!!
+?`?`!!
+}}}
+00
+?!?!!!
+}}}
+00
+?!?!!!
+}}}
+00
+?!?!!!
+
+{{{
+Optimization for "[-]".
+44@>@>!!
+00VV))
+!!###""!!
+}}}
+{{{
+Regular loöp.
+}}!!
+LL
+!!###""!!
+}}}
+?!?!!!
+}}}B]B])))
+
+{{{
+FlushFlush!!
+00OpOp))!!
+II
+!!###""!!
+}}}B,B,)))
+
+{{{
+FlushFlush!!
+00OpOp))!!
+OO
+!!###""!!
+}}}B.B.)))
+
+
+Extract instructions from a single input line.
+{{{
+BB
+
+Fetch character.
+If input line is empty, this wilŀ result in just "B", which is no-op.
+lineline((!!ii((!!':':!!
+
+Build opcodes from character.
+'+'+!!
+!!
+
+Increment index and loöp until input line is completely parsed.
+ii((!!11++!!@(@(!!
+lineline((!!'#'#!!
+<<!!
+{{{
+ii))!!
+CompileLineCompileLine!!
+}}}
+@)@)
+?!?!!!
+}}}CompileLineCompileLine)))
+
+
+Compile input lines until reaching end of file or reading "EOF".
+{{{
+Read input line and check for end of file.
+~$~$!!@(@(!!?`?`!!
+@)@)
+{{{
+Did not reach end of file yet, check if we got "EOF" text.
+@(@(!!EOFEOF$=$=!!
+@)@)
+{{{
+Not end of file nor "EOF".
+lineline))!!
+00ii))!!
+CompileLineCompileLine!!
+CompileCompile!!
+}}}
+?!?!!!
+}}}
+?!?!!!
+}}}CompileCompile)))
+CompileCompileCompile
+
+
+Pack alŀ opcodes on the stack into a single list.
+We don't have to do a final flush, since trailing tape and adḋresṡ updates
+have no efḟect.
+}}}
+
+
+# Run the encoded opcodes.
+
+Set initial adḋresṡ to zero.
+00AA)))
+
+Set initial value cache to zero.
+00VV)))
+
+Set maximum initialized range to 0.
+00MM)))
+
+Initialize adḋresṡ 0.
+00;00)))
+
+Run packed opcodes.
+!!!

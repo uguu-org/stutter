@@ -50,6 +50,8 @@ Additional examples are available in the `examples` subdirectory.  Stutter progr
 + `quine.txt`: A [Fluent](#fluent) program to generate `quine.txt.txt`.
 + `nyaruko.txt.txt.jpg`: Stutter program embedded inside JPEG, demonstrating that Stutter mixes well with random data.
 + `mod_jpeg.txt.txt`: Tool used to produce `nyaruko.txt.txt.jpg`.
++ `bf.txt.txt`: BF interpreter.
++ `hello_world.bf.txt.txt`: Sample program for BF interpreter.
 
 ## How to run
 
@@ -187,12 +189,13 @@ Rather than trying to indent code with number of spaces that are powers of 3 or 
 
 ### Noun to verb conversion: Apply <a name="apply"></a>
 
-| Function | Sample input  | Sample output |
-|----------|---------------|---------------|
-| Apply    | `; !`         |               |
-| Apply    | `fun !`       | `fun-result`  |
-| Apply    | `{ } !`       | `{ }`         |
-| Apply    | `{ fun ! } !` | `{fun}`       |
+| Function | Sample input  | Sample output  |
+|----------|---------------|----------------|
+| Apply    | `; !`         |                |
+| Apply    | `fun !`       | `fun-result`   |
+| Apply    | `{ } !`       | `{ }`          |
+| Apply    | `{ value } !` | `{value}`      |
+| Apply    | `{ fun ! } !` | `{fun-result}` |
 
 Apply takes the top of stack and applies it as a verb.
 
@@ -413,6 +416,8 @@ ii!!! Final stack = NaN
 | SeqElement | `abc 1 ':`           | `b`             |
 | SeqElement | `{a,b,c} -1 ':`      | `c`             |
 | SeqElement | `abc -1 ':`          | `c`             |
+| SeqElement | `{} 0 ':`            | (marker)        |
+| SeqElement | (empty) `0 ':`       | (empty)         |
 | SeqSize    | `{a,b,c} '#`         | `3`             |
 | SeqSize    | `abc '#`             | `3`             |
 | SeqSize    | (marker) `'#`        | (marker)        |
