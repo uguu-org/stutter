@@ -30,7 +30,7 @@ RELEASE_OBJS = $(addprefix $(RELEASE_BUILD_DIR)/, $(SRCS:.cc=.o))
 #
 # If you are using GCC versions between 7.1 and 10.5 you will need to add
 # "-std=c++17", since the default is C++14.  GCC 6.5 and earlier does not
-# support C++17. Same goes for Clang versions between 5.0.0 and 15.0.0.
+# support C++17.  Same goes for Clang versions between 5.0.0 and 15.0.0.
 # Clang 4.0.1 and earlier does not support C++17.
 #
 # GCC 11.1 (released in 2021) and Clang 16.0.0 (released in 2023) have C++17

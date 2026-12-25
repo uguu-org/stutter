@@ -51,7 +51,7 @@ Additional examples are available in the `examples` subdirectory.  Stutter progr
 + `nyaruko.txt.txt.jpg`: Stutter program embedded inside JPEG, demonstrating that Stutter mixes well with random data.
 + `mod_jpeg.txt.txt`: Tool used to produce `nyaruko.txt.txt.jpg`.
 + `bf.txt.txt`: BF interpreter.
-+ `hello_world.bf.txt.txt`: Sample program for BF interpreter.
++ `hello_world.bf.txt.txt`, `rot13.bf.txt.txt`: Sample polyglot Stutter and BF programs.
 
 ## How to run
 
